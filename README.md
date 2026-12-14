@@ -1,0 +1,64 @@
+# 星屑幸存者 · Starfall Survivor
+
+一款原创的横屏竞技场 Roguelite：移动闪避、武器自动攻击、局内升级、波间购物与武器合成。标准模式共 20 波，第 10、20 波为首领战；通关后可带当前构筑进入无尽模式。
+
+本项目只借鉴“波次生存 + 自动攻击 + 局内构筑”等通用玩法，不使用《土豆兄弟 / Brotato》的代码、角色、美术、音频、文案或安装包，也不是官方作品。
+
+## 直接游玩
+
+- **单文件网页**：下载根目录的 [`index.html`](index.html)，用手机 Chrome / Edge 横屏打开即可。图片、字体样式、代码与合成音效均已内嵌或程序化生成，无需联网。
+- **GitHub Pages**：打开 [https://skyhonghong1.github.io/starfall-survivor/](https://skyhonghong1.github.io/starfall-survivor/) 即可游玩。推送到 `main` 后，`.github/workflows/pages.yml` 会自动部署。
+- **Android APK**：到 [Releases](https://github.com/skyhonghong1/starfall-survivor/releases/latest) 下载。未配置签名时只提供明确标注的 `debug` 测试包；配置签名后，推送 `v*` 标签会同时发布正式 `release` 包。
+
+## 操作
+
+- 手机：左侧摇杆移动；右侧拖动可手动瞄准，武器默认自动锁定最近敌人。
+- 键盘：WASD / 方向键移动，鼠标瞄准，空格或 Esc 暂停，F 请求横屏全屏。
+- 竖屏会自动暂停；切回横屏后需手动继续，避免突然受击。
+- 切到后台、应用退到后台时自动暂停。
+
+## 内容
+
+- 6 名初始角色、3 档难度，全部直接可用，无永久养成或解锁门槛。
+- 12 种武器，最多同时装备 6 把；同名同阶自动合成，支持回收。
+- 43 件商品、24 类升级；商店支持刷新、锁定和星屑经济。
+- 10 类普通敌人行为，精英词缀，两个分阶段 Boss。
+- 标准 20 波与可延续构筑的无尽模式。
+- 纯局内成长；仅保存音量、特效设置和最佳战绩，不保存会影响强度的永久属性。
+
+## 本地验证
+
+游戏已在 Chrome 自动化中完成 51 项回归，覆盖完整波次、两次 Boss、升级队列、商店与合成、无尽延续、重开重置、双指触控、竖屏暂停及 `file://` 离线运行；结果为 **51 通过 / 0 失败 / 0 浏览器运行错误**。另有非无敌自动战斗测试，已记录轻松难度和标准难度完整通关。手机横屏使用移动设备仿真验证，尚未声称覆盖所有实体机型。
+
+## Android 构建
+
+Android 工程是轻量原生 WebView 壳，构建时自动复制根目录 `index.html`，因此网页版与 APK 使用同一份游戏源文件。
+
+环境要求：JDK 17、Android SDK 35。
+
+```powershell
+.\android\gradlew.bat -p android :app:assembleDebug
+```
+
+输出：`android/app/build/outputs/apk/debug/app-debug.apk`。
+
+APK 锁定横屏、离线运行，不申请 Internet 权限。返回键第一次暂停，短时间内再次返回退出。
+
+## 自动发布与签名
+
+1. 推送 `main`：Pages 工作流自动部署网页。
+2. 推送 `v1.0.0` 等标签：Android 工作流构建并上传 APK 到对应 Release。
+3. 如需正式签名包，在仓库 Actions secrets 中配置以下四项；密钥和 `keystore.properties` 均不得提交：
+
+| Secret | 内容 |
+| --- | --- |
+| `STARFALL_KEYSTORE_BASE64` | JKS 文件的 Base64 |
+| `STARFALL_STORE_PASSWORD` | keystore 密码 |
+| `STARFALL_KEY_ALIAS` | key alias |
+| `STARFALL_KEY_PASSWORD` | key 密码 |
+
+签名配置不完整时，工作流仍会生成可安装的 debug 测试 APK，但不会把它伪装成正式签名版。
+
+## 许可
+
+代码与项目内原创素材按 [MIT License](LICENSE) 提供。角色 sprite 为本项目原创的 AI 辅助设计，并经过透明通道检查、裁切、压缩和内嵌；其余画面与音效由代码生成。
