@@ -12,6 +12,10 @@ android {
     namespace 'com.starfall.survivor'
     compileSdk 35
 
+    buildFeatures {
+        buildConfig true
+    }
+
     defaultConfig {
         applicationId 'com.starfall.survivor'
         minSdk 26
