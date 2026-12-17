@@ -26,6 +26,8 @@ jobs:
         run: npm run test:braces
       - name: Game regression suite
         run: npm test
+      - name: Economy bot (price/income curve)
+        run: npm run test:economy
       - name: Keep failure screenshots
         if: failure()
         uses: actions/upload-artifact@v4

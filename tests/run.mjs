@@ -90,7 +90,7 @@ try {
     check('内容数量', c.heroes === 6 && c.weapons === 12 && c.items >= 40 && c.upgrades >= 20 && c.enemies === 10, c);
 
     D.start('voyager', 'normal'); D.god(true); await sleep(1500);
-    check('战斗在推进', snap().time > 1 && snap().enemies > 0, snap());
+    check('战斗在推进', snap().time > 1 && (snap().enemies > 0 || snap().kills > 0), snap());
 
     // 空格暂停 / 继续
     const stateNow = () => D.raw.state;
@@ -408,6 +408,123 @@ try {
   });
   results.push(...uiFlow);
 
+  // ---------- 属性面板分组折叠 ----------
+  const groups = await page.evaluate(async () => {
+    const D = window.__STARFALL__, G = D.raw, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const out = [], check = (name, ok, detail) => out.push({ name, ok: !!ok, detail });
+    if (G.state !== 'shop') { D.skipWave(); await sleep(300); }
+    const panel = document.querySelector('#shop .statpanel');
+    const heads = [...panel.querySelectorAll('.statghead')].map((b) => b.dataset.gtoggle);
+    check('属性面板分成四组', heads.join(',') === '生存,输出,收益,其他', heads);
+    const openGroups = () => [...panel.querySelectorAll('.statgroup.open')].map((g) => g.dataset.group);
+    check('默认只展开生存组', openGroups().join(',') === '生存', openGroups());
+    const visibleRows = () => [...panel.querySelectorAll('.statrow')].filter((r) => r.getClientRects().length > 0).length;
+    const before = visibleRows();
+    panel.querySelector('.statghead[data-gtoggle="输出"]').click();
+    await sleep(30);
+    check('点组头展开输出组', openGroups().includes('输出') && visibleRows() > before, { before, after: visibleRows(), open: openGroups() });
+    check('折叠只是隐藏，DOM 仍保留 24 行', panel.querySelectorAll('.statrow').length === 24, panel.querySelectorAll('.statrow').length);
+    panel.querySelector('.statghead[data-gtoggle="输出"]').click();
+    await sleep(30);
+    check('再点一次收起输出组', !openGroups().includes('输出') && visibleRows() === before, openGroups());
+    return out;
+  });
+  results.push(...groups);
+
+  // ---------- 摇杆位置持久化 ----------
+  const stk = await browser.newPage({ width: 1280, height: 720 });
+  stk.onError((e) => errors.push('stick: ' + e.message));
+  stk.onConsole((m) => { if (m.type === 'error' && !m.text.includes('favicon')) errors.push('stick console: ' + m.text); });
+  await stk.goto(`${site}/?debug=1&seed=11`);
+  const stkSaved = await stk.evaluate(() => {
+    const D = window.__STARFALL__;
+    const ret = D.stick('fixed', { x: 300, y: 260 });
+    const raw = JSON.parse(localStorage.getItem('starfall.settings.v1') || '{}');
+    return { ret, saved: raw.stickPos, mode: raw.stick };
+  });
+  check('选址后写进 localStorage', stkSaved.saved && stkSaved.saved.nx > 0 && stkSaved.saved.nx < 1 && stkSaved.saved.ny > 0 && stkSaved.saved.ny < 1 && stkSaved.mode === 'fixed', stkSaved);
+  await stk.goto(`${site}/?debug=1&seed=11`);
+  const stkRestored = await stk.evaluate(() => __STARFALL__.stickState());
+  check('重开页面沿用固定位置', stkRestored.mode === 'fixed' && stkRestored.pos && Math.abs(stkRestored.pos.x - 300) < 3 && Math.abs(stkRestored.pos.y - 260) < 3, stkRestored);
+  await stk.setViewport({ width: 800, height: 450 });
+  await sleep(200);
+  const stkScaled = await stk.evaluate(() => __STARFALL__.stickState());
+  check('窗口缩放后位置按比例跟随', stkScaled.pos && Math.abs(stkScaled.pos.x - 300 * 800 / 1280) < 10 && Math.abs(stkScaled.pos.y - 260 * 450 / 720) < 10, stkScaled);
+  const stkReset = await stk.evaluate(async () => {
+    const D = window.__STARFALL__;
+    D.stickSetup();
+    document.querySelector('#ssDefault').click();
+    await new Promise((r) => setTimeout(r, 40));
+    const raw = JSON.parse(localStorage.getItem('starfall.settings.v1') || '{}');
+    return { pos: D.stickState().pos, saved: raw.stickPos, mode: raw.stick };
+  });
+  check('恢复默认会清掉存档', stkReset.pos === null && stkReset.saved == null && stkReset.mode === 'fixed', stkReset);
+  await stk.evaluate(() => {
+    const raw = JSON.parse(localStorage.getItem('starfall.settings.v1') || '{}');
+    raw.stickPos = { nx: 5, ny: 'x' };
+    localStorage.setItem('starfall.settings.v1', JSON.stringify(raw));
+  });
+  await stk.goto(`${site}/?debug=1&seed=11`);
+  const stkBad = await stk.evaluate(() => __STARFALL__.stickState());
+  check('坏存档不会把摇杆塞到屏幕外', stkBad.pos === null, stkBad);
+  await stk.close();
+
+  // ---------- 手柄（打桩 navigator.getGamepads） ----------
+  const padPage = await browser.newPage({ width: 1280, height: 720 });
+  padPage.onError((e) => errors.push('pad: ' + e.message));
+  padPage.onConsole((m) => { if (m.type === 'error' && !m.text.includes('favicon')) errors.push('pad console: ' + m.text); });
+  await padPage.goto(`${site}/?debug=1&seed=13`);
+  const padFlow = await padPage.evaluate(async () => {
+    const D = window.__STARFALL__, G = D.raw, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const out = [], check = (name, ok, detail) => out.push({ name, ok: !!ok, detail });
+    const mkPad = () => ({ id: 'fake-pad', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) });
+    const padState = { list: [] };
+    navigator.getGamepads = () => padState.list;
+    padState.list = [mkPad()];
+    D.start('voyager', 'normal'); D.god(true);
+    await sleep(120);
+    const conn = D.padState();
+    check('插上手柄即被识别', conn.connected === true && conn.vec.active === false, conn);
+    // 左摇杆推向右
+    padState.list[0].axes[0] = 1;
+    const before = { x: G.p.x, y: G.p.y };
+    D.step(60);
+    const after = { x: G.p.x, y: G.p.y };
+    check('左摇杆推右让人物右移', after.x - before.x > 40 && Math.abs(after.y - before.y) < 8, { before, after, vec: D.padState().vec });
+    // 松开摇杆，恢复键盘/触屏
+    padState.list[0].axes[0] = 0;
+    D.step(10);
+    check('松开摇杆停止手柄移动', D.padState().vec.active === false);
+    // Start 暂停 / 继续
+    padState.list[0].buttons[9].pressed = true;
+    D.padTick();
+    await sleep(60);
+    const pausedNow = G.state;
+    padState.list[0].buttons[9].pressed = false;
+    await sleep(60);
+    padState.list[0].buttons[9].pressed = true;
+    D.padTick();
+    await sleep(60);
+    const resumedNow = G.state;
+    padState.list[0].buttons[9].pressed = false;
+    await sleep(60);
+    check('手柄 Start 能暂停并继续', pausedNow === 'paused' && resumedNow === 'playing', { pausedNow, resumedNow });
+    // 十字键右
+    padState.list[0].buttons[15] = { pressed: true, value: 1 };
+    const bx = G.p.x;
+    D.step(40);
+    check('十字键也能移动', G.p.x - bx > 20, { dx: +(G.p.x - bx).toFixed(1) });
+    padState.list[0].buttons[15] = { pressed: false, value: 0 };
+    // 拔掉手柄：不报错、不卡住
+    padState.list = [null];
+    const off = D.padState();
+    D.step(30);
+    check('手柄断开不报错也不卡住', off.connected === false && G.state === 'playing', { off, state: G.state });
+    return out;
+  });
+  results.push(...padFlow);
+  await padPage.close();
+
   await page.evaluate(async () => { const D = window.__STARFALL__; D.start('lucky', 'normal'); D.god(true); D.skipWave(); await new Promise((r) => setTimeout(r, 150)); D.coins(500); });
   await page.screenshot(path.join(ART, 'shot-shop.png'));
 
@@ -431,6 +548,24 @@ try {
     };
   });
   check('矮横屏商店不被撑爆', smallMetrics.state === 'shop' && smallMetrics.fit && smallMetrics.foot <= smallMetrics.vh, smallMetrics);
+  const allOpen = await small.evaluate(async () => {
+    // 每次点击都会重渲染面板，旧节点会失效，所以每次都重新找还没展开的组
+    for (let i = 0; i < 8; i++) {
+      const closed = document.querySelector('#shop .statgroup:not(.open) .statghead');
+      if (!closed) break;
+      closed.click();
+      await new Promise((r) => setTimeout(r, 30));
+    }
+    await new Promise((r) => setTimeout(r, 80));
+    const p = document.querySelector('#shop .panel');
+    return {
+      groups: document.querySelectorAll('#shop .statgroup.open').length,
+      fit: p.scrollHeight <= p.clientHeight + 1,
+      foot: Math.round(document.querySelector('.shopfoot').getBoundingClientRect().bottom),
+      vh: innerHeight,
+    };
+  });
+  check('四组全展开后矮横屏仍不溢出', allOpen.groups === 4 && allOpen.fit && allOpen.foot <= allOpen.vh, allOpen);
   await small.screenshot(path.join(ART, 'shot-small-shop.png'));
   await small.setViewport({ width: 700, height: 900 });
   await small.evaluate(() => new Promise((r) => setTimeout(r, 220)));

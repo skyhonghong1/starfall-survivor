@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "test": "node tests/run.mjs",
-    "test:braces": "node tests/check-style-braces.cjs"
+    "test:braces": "node tests/check-style-braces.cjs",
+    "test:economy": "node tests/economy.mjs"
   },
   "devDependencies": {
     "playwright": "^1.66.0"
