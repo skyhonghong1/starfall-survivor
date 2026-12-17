@@ -8,7 +8,7 @@
 
 - **单文件网页**：下载根目录的 [`index.html`](index.html)，用手机 Chrome / Edge 横屏打开即可。图片、字体样式、代码与合成音效均已内嵌或程序化生成，无需联网。
 - **GitHub Pages**：打开 [https://skyhonghong1.github.io/starfall-survivor/](https://skyhonghong1.github.io/starfall-survivor/) 即可游玩。推送到 `main` 后，`.github/workflows/pages.yml` 会自动部署。
-- **Android APK**：到 [Releases](https://github.com/skyhonghong1/starfall-survivor/releases/latest) 下载。未配置签名时只提供明确标注的 `debug` 测试包；配置签名后，推送 `v*` 标签会同时发布正式 `release` 包。
+- **Android APK**：到 [Releases](https://github.com/skyhonghong1/starfall-survivor/releases/latest) 下载 `starfall-survivor-1.0.0-debug.apk`（约 248 KB，Android 8.0 / API 26 及以上）。这是明确标注的 `debug` 测试包（证书 `CN=Android Debug`），安装时需允许“未知来源应用”。包内已内置同一份 `index.html`，安装后完全离线运行，不申请任何权限，也不联外网。
 
 ## 操作
 
