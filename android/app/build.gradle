@@ -8,6 +8,23 @@ if (keystorePropsFile.exists()) {
     keystorePropsFile.withInputStream { keystoreProps.load(it) }
 }
 
+// 版本号不再手改：CI 用 -PappVersionName/-PappVersionCode 从 git tag 注入，
+// 本地构建时回退到默认值（必须与 index.html 里的 VERSION 保持一致）。
+def appVersionName = (project.findProperty('appVersionName')
+        ?: System.getenv('STARFALL_VERSION_NAME')
+        ?: '1.0.9').toString().replaceFirst('^v', '')
+
+// 1.2.3 -> 10203，保证 versionCode 随版本单调递增，且无需人工维护
+static int versionCodeOf(String name) {
+    def m = name =~ /^(\d+)\.(\d+)\.(\d+)/
+    if (!m.find()) throw new GradleException("版本号格式必须是 x.y.z，收到：${name}")
+    return m.group(1).toInteger() * 10000 + m.group(2).toInteger() * 100 + m.group(3).toInteger()
+}
+
+def appVersionCode = (project.findProperty('appVersionCode')
+        ?: System.getenv('STARFALL_VERSION_CODE'))?.toString()?.toInteger()
+        ?: versionCodeOf(appVersionName)
+
 android {
     namespace 'com.starfall.survivor'
     compileSdk 35
@@ -20,8 +37,8 @@ android {
         applicationId 'com.starfall.survivor'
         minSdk 26
         targetSdk 35
-        versionCode 9
-        versionName '1.0.8'
+        versionCode appVersionCode
+        versionName appVersionName
     }
 
     signingConfigs {

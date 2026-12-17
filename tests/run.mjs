@@ -1,0 +1,537 @@
+// 回归测试主入口：node tests/run.mjs
+// 覆盖桌面/手机两套输入、商店与武器流程、波次与 Boss 阶梯、掉落跨波保留、属性面板、
+// 以及每轮改动新增的断言（空格暂停、F 全屏、Boss 狂暴、处决上限、样式括号、媒体查询）。
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { pathToFileURL, fileURLToPath } from 'node:url';
+import { launch } from './lib/browser.mjs';
+import { startServer } from './lib/server.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..');
+const ART = path.join(HERE, '.artifacts');
+fs.mkdirSync(ART, { recursive: true });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const results = [];
+const errors = [];
+const check = (name, ok, detail) => {
+  results.push({ name, ok: !!ok, detail });
+  if (!ok) console.error('FAIL', name, JSON.stringify(detail));
+};
+
+const server = await startServer();
+const site = server.url;
+const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const browser = await launch();
+console.log('driver:', browser.driver);
+
+try {
+  // ---------- 源码级约束 ----------
+  check('攻击摇杆代码已彻底移除', !/aimId|aimBase|aimKnob|input\.ax\b|input\.ay\b|#75aaff/.test(indexHtml));
+  check('鼠标不参与瞄准', !/mouseActive|input\.mouseX|input\.mouseY/.test(indexHtml));
+  check('escapeHTML 死代码已删除', !/escapeHTML/.test(indexHtml));
+  check('screenToWorld 死代码已删除', !/screenToWorld/.test(indexHtml));
+  check('G 初始对象带 boss 字段', /const G=\{state:'menu',run:null,p:null,boss:null/.test(indexHtml));
+  check('版本号常量存在', /const VERSION='(\d+\.\d+\.\d+)'/.test(indexHtml), indexHtml.match(/const VERSION='[^']*'/)?.[0]);
+  try {
+    execFileSync(process.execPath, [path.join(HERE, 'check-style-braces.cjs')], { stdio: 'pipe' });
+    check('样式块花括号配平', true);
+  } catch (e) {
+    check('样式块花括号配平', false, String(e.stdout || e.message).slice(0, 200));
+  }
+
+  // ---------- 桌面主流程 ----------
+  const page = await browser.newPage({ width: 1280, height: 720 });
+  page.onError((e) => errors.push('desktop: ' + e.message));
+  page.onConsole((m) => {
+    if (m.type === 'error' && !m.text.includes('favicon')) errors.push('console: ' + m.text);
+  });
+  await page.goto(`${site}/?debug=1&seed=123`);
+  await page.screenshot(path.join(ART, 'shot-menu.png'));
+
+  const version = await page.evaluate(() => {
+    const D = window.__STARFALL__;
+    return { snap: D.snapshot().version, dom: document.querySelector('#verText').textContent };
+  });
+  check('页面上的版本号与常量一致', version.dom === 'v' + version.snap && /^v\d+\.\d+\.\d+$/.test(version.dom), version);
+
+  await page.evaluate(() => {
+    const D = window.__STARFALL__, G = D.raw;
+    D.start('voyager', 'normal');
+    D.god(true);
+    G.enemies = [];
+    G.p.x = 800;
+    G.p.y = 260;
+  });
+  await page.mouseMove(640, 700);
+  const mouseAim = await page.evaluate(() => {
+    const D = window.__STARFALL__, G = D.raw;
+    const b = D.spawnBoss('boss1');
+    D.step(20);
+    const p = G.p, exp = Math.atan2(b.y - p.y, b.x - p.x);
+    let d = Math.abs(p.lastAim - exp);
+    if (d > Math.PI) d = Math.PI * 2 - d;
+    return { aim: +p.lastAim.toFixed(3), exp: +exp.toFixed(3), diff: +d.toFixed(3) };
+  });
+  check('鼠标位置不再影响枪口，只打最近敌人', mouseAim.diff < 0.6, mouseAim);
+
+  const flow = await page.evaluate(async () => {
+    const D = window.__STARFALL__, out = [], sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const check = (name, ok, detail) => out.push({ name, ok: !!ok, detail });
+    const snap = () => D.snapshot(), G = D.raw;
+    const settle = () => sleep(120);
+    async function levels() {
+      for (let i = 0; i < 100 && snap().state === 'levelup'; i++) { D.choose(0); await sleep(5); if (D.gainOpen()) D.gainClose(); await sleep(5); }
+    }
+    check('debug 接口可用', !!D);
+    const c = snap().content;
+    check('内容数量', c.heroes === 6 && c.weapons === 12 && c.items >= 40 && c.upgrades >= 20 && c.enemies === 10, c);
+
+    D.start('voyager', 'normal'); D.god(true); await sleep(1500);
+    check('战斗在推进', snap().time > 1 && snap().enemies > 0, snap());
+
+    // 空格暂停 / 继续
+    const stateNow = () => D.raw.state;
+    const press = (key) => { document.dispatchEvent(new KeyboardEvent('keydown', { code: key, bubbles: true })); };
+    press('Space'); await sleep(80);
+    const afterSpace = stateNow();
+    press('Space'); await sleep(80);
+    const afterSpace2 = stateNow();
+    check('空格切换暂停与继续', afterSpace === 'paused' && afterSpace2 === 'playing', { afterSpace, afterSpace2 });
+
+    D.pause(); const t1 = snap().time; await sleep(300);
+    check('暂停冻结模拟', snap().time === t1, { before: t1, after: snap().time });
+    D.resume(); await sleep(200);
+    check('继续推进模拟', snap().time > t1);
+
+    const oldLevel = snap().level; D.xp(90); await settle();
+    check('经验触发升级', snap().state === 'levelup' && snap().pendingLevels > 0, snap());
+    await levels();
+    check('连续升级全部结算', snap().state === 'playing' && snap().pendingLevels === 0 && snap().level > oldLevel, snap());
+
+    D.skipWave(); await settle(); await levels();
+    check('第 1 波进入商店', snap().state === 'shop' && snap().wave === 1, snap());
+    D.coins(10000);
+
+    const beforeReroll = G.p.coins, oldOffers = G.shop.offers.slice();
+    D.reroll();
+    check('刷新扣费并换商品', G.p.coins < beforeReroll && G.shop.offers.some((o, i) => o.ref.id !== oldOffers[i].ref.id), { coins: G.p.coins });
+    document.querySelector('[data-lock="1"]').click();
+    const lockedId = G.shop.offers[1].ref.id, lockedCost = G.shop.offers[1].cost;
+    check('单件锁定只锁自己', G.shop.offers[1].locked === true && G.shop.offers.filter((o) => o.locked).length === 1 && !document.querySelector('#lockBtn'), G.shop.offers.map((o) => !!o.locked));
+    const keepId = G.shop.offers[2].ref.id;
+    document.querySelector('[data-lock="2"]').click(); D.reroll();
+    check('刷新保留锁定格', G.shop.offers[2].ref.id === keepId && G.shop.offers[2].locked === true, { slot2: G.shop.offers[2].ref.id, keepId });
+    document.querySelector('[data-lock="0"]').click(); document.querySelector('[data-lock="3"]').click();
+    const coinsAll = G.p.coins; D.reroll();
+    check('全锁时不允许刷新', G.p.coins === coinsAll && G.shop.offers.every((o) => o.locked), { coins: G.p.coins });
+    document.querySelector('[data-lock="0"]').click(); document.querySelector('[data-lock="3"]').click(); document.querySelector('[data-lock="2"]').click();
+
+    D.next(); await settle();
+    check('进入下一波', snap().state === 'playing' && snap().wave === 2, snap());
+    D.skipWave(); await settle(); await levels();
+    check('锁定跨波保留', snap().state === 'shop' && G.shop.offers[1] && G.shop.offers[1].ref.id === lockedId && G.shop.offers[1].locked === true && G.shop.offers[1].cost === lockedCost && G.shop.offers.filter((o) => o.locked).length === 1, G.shop.offers.map((o) => [o.ref.id, o.locked]));
+    D.next(); await settle(); D.skipWave(); await settle(); await levels();
+    check('再下一波仍然锁定', snap().state === 'shop' && G.shop.offers[1] && G.shop.offers[1].ref.id === lockedId && G.shop.offers[1].locked === true, G.shop.offers.map((o) => [o.ref.id, o.locked]));
+    document.querySelector('[data-lock="1"]').click();
+    check('解锁清掉标记', G.shop.offers[1].locked === false);
+
+    D.coins(10000);
+    const coinsBefore = G.p.coins, first = G.shop.offers[0];
+    D.buy(0);
+    check('商店购买生效', first.sold && G.p.coins < coinsBefore, { kind: first.kind, coins: G.p.coins });
+
+    let wi = -1;
+    for (let n = 0; n < 20; n++) { wi = G.shop.offers.findIndex((o) => !o.sold && o.kind === 'weapon' && o.tier < 3); if (wi >= 0) break; D.reroll(); }
+    if (wi >= 0) {
+      const o = G.shop.offers[wi], tier = o.tier;
+      G.p.weapons = [{ id: o.ref.id, tier, cooldown: 0, angle: 0 }];
+      D.buy(wi);
+      check('同名同阶默认不自动合成', G.p.weapons.length === 2 && G.p.weapons[1].tier === tier, G.p.weapons);
+      const btn = document.querySelector('#shopInventory [data-merge]');
+      check('成对时出现手动合成按钮', !!btn && document.querySelectorAll('#shopInventory .mergebtn').length === 2);
+      if (btn) { btn.click(); await sleep(20); D.cfOk(); await sleep(30); }
+      check('手动合成就地升阶', G.p.weapons.length === 1 && G.p.weapons[0].id === o.ref.id && G.p.weapons[0].tier === tier + 1, G.p.weapons);
+      check('没有第二把时合成按钮消失', !document.querySelector('#shopInventory [data-merge]'));
+      G.shop.offers[wi].sold = false;
+      G.p.weapons = [{ id: o.ref.id, tier: o.tier, cooldown: 0, angle: 0 }, ...['pulse', 'smg', 'shotgun', 'rail', 'rocket', 'flame'].filter((id) => id !== o.ref.id).slice(0, 5).map((id) => ({ id, tier: 0, cooldown: 0, angle: 0 }))];
+      const coinsFull = G.p.coins; D.buy(wi);
+      check('武器槽满后重复武器自动合成', G.p.weapons.length === 6 && G.p.weapons.filter((w) => w.id === o.ref.id && w.tier === o.tier + 1).length === 1 && G.p.coins < coinsFull, G.p.weapons);
+    } else check('同名同阶默认不自动合成', false, '没有武器商品');
+
+    const ids = ['pulse', 'smg', 'shotgun', 'rail', 'rocket', 'flame'];
+    G.p.weapons = ids.map((id) => ({ id, tier: 0, cooldown: 0, angle: 0 }));
+    let fullOffer = -1;
+    for (let n = 0; n < 20; n++) { fullOffer = G.shop.offers.findIndex((o) => !o.sold && o.kind === 'weapon' && !ids.includes(o.ref.id)); if (fullOffer >= 0) break; D.reroll(); }
+    if (fullOffer >= 0) {
+      const o = G.shop.offers[fullOffer], coins = G.p.coins;
+      D.buy(fullOffer);
+      check('六把武器上限', G.p.weapons.length === 6 && G.p.coins === coins && !o.sold);
+    } else check('六把武器上限', false, '没有新品种武器');
+
+    const recycleCoins = G.p.coins; D.recycle(0);
+    check('武器回收生效', G.p.weapons.length === 5 && G.p.coins > recycleCoins);
+
+    for (let wave = 4; wave <= 9; wave++) {
+      D.next(); await settle();
+      check('第 ' + wave + ' 波开始', snap().state === 'playing' && snap().wave === wave);
+      D.skipWave(); await settle(); await levels();
+      check('第 ' + wave + ' 波商店', snap().state === 'shop' && snap().wave === wave, snap().state);
+    }
+    D.next(); await sleep(180);
+    check('第 10 波大 Boss', snap().state === 'playing' && snap().wave === 10 && G.enemies.some((e) => e.boss), snap());
+    D.killAll(); await settle(); await levels();
+    check('第 10 波结束进商店', snap().state === 'shop' && snap().wave === 10, snap());
+    for (let wave = 11; wave <= 19; wave++) {
+      D.next(); await settle(); D.skipWave(); await settle(); await levels();
+      if (snap().state !== 'shop' || snap().wave !== wave) { check('第 ' + wave + ' 波循环', false, snap()); break; }
+    }
+    D.next(); await sleep(180);
+    check('第 20 波终极 Boss', snap().state === 'playing' && snap().wave === 20 && G.enemies.some((e) => e.boss), snap());
+    D.killAll(); await settle(); await levels();
+    check('20 波通关结算', snap().state === 'result' && document.querySelector('#resultTitle').textContent.includes('恢复'), snap());
+
+    document.querySelector('#endlessBtn').click(); await settle();
+    check('无尽模式继承构筑', snap().state === 'playing' && snap().wave === 21 && G.run.endless && G.p.weapons.length > 0, snap());
+    D.skipWave(); await settle(); await levels(); D.next(); await settle();
+    check('无尽第 22 波', snap().state === 'playing' && snap().wave === 22, snap());
+
+    D.god(false); G.p.invuln = 0; G.p.hp = 1; G.p.dodge = 0; G.p.shield = 0; D.hurt(10000); await settle();
+    check('死亡进入结算', snap().state === 'result' && snap().hp === 0, snap());
+    document.querySelector('#retryBtn').click(); await settle();
+    check('重开完全重置', snap().state === 'playing' && snap().wave === 1 && snap().coins === 0 && snap().level === 1 && snap().weapons.length === 1 && Object.keys(snap().items).length === 0, snap());
+
+    for (const hero of ['voyager', 'bastion', 'swift', 'lucky', 'berserker', 'engineer']) {
+      D.start(hero, 'normal'); await sleep(20);
+      check('角色 ' + hero + ' 可用', snap().state === 'playing' && snap().weapons.length === 1);
+    }
+
+    D.start('voyager', 'normal'); D.god(true); await sleep(120);
+    G.p.hp = Math.max(1, Math.round(G.p.maxHp * 0.2));
+    check('波末前不是满血', G.p.hp < G.p.maxHp, { hp: G.p.hp, maxHp: G.p.maxHp });
+    D.skipWave(); await settle(); await levels();
+    check('进商店前回满血', snap().state === 'shop' && G.p.hp === G.p.maxHp, { hp: G.p.hp, maxHp: G.p.maxHp });
+    G.p.hp = Math.max(1, Math.round(G.p.maxHp * 0.3)); D.next(); await settle();
+    check('每波开局满血', snap().state === 'playing' && snap().hp === snap().maxHp, { hp: snap().hp, maxHp: snap().maxHp });
+    return out;
+  });
+  results.push(...flow);
+  await page.screenshot(path.join(ART, 'shot-gameplay.png'));
+
+  // ---------- 掉落跨波保留 ----------
+  const dropFlow = await page.evaluate(async () => {
+    const D = window.__STARFALL__, G = D.raw, out = [], sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const check = (name, ok, detail) => out.push({ name, ok: !!ok, detail });
+    const levels = async () => { for (let i = 0; i < 100 && G.state === 'levelup'; i++) { D.choose(0); await sleep(5); if (D.gainOpen()) D.gainClose(); await sleep(5); } };
+    D.start('voyager', 'normal'); D.god(true); await sleep(120);
+    const spot = { x: G.p.x + 320, y: G.p.y + 190 };
+    G.drops.push({ type: 'shard', x: spot.x, y: spot.y, value: 7, r: 9, vx: 0, vy: 0, taken: false });
+    D.skipWave(); await sleep(200); await levels();
+    check('波末未领取掉落不自动进账', G.state === 'shop' && G.drops.length === 1 && G.drops[0].value === 7, { state: G.state, drops: G.drops.length });
+    const before = { x: +G.drops[0]?.x?.toFixed(1), y: +G.drops[0]?.y?.toFixed(1) };
+    D.next(); await sleep(260);
+    check('掉落原地留到下一波', G.drops.length === 1 && G.drops[0] && Math.hypot(G.drops[0].x - before.x, G.drops[0].y - before.y) < 2, { before, now: G.drops[0] && { x: +G.drops[0].x.toFixed(1), y: +G.drops[0].y.toFixed(1) } });
+    D.skipWave(); await sleep(200); await levels(); D.next(); await sleep(220);
+    check('第三波仍然保留', G.drops.length === 1 && G.drops[0].value === 7, { drops: G.drops.length });
+    const coins1 = G.p.coins; G.p.x = G.drops[0].x; G.p.y = G.drops[0].y; await sleep(300);
+    check('碰到才领取', G.drops.length === 0 && G.p.coins > coins1, { drops: G.drops.length, coins: G.p.coins, coins1 });
+    D.skipWave(); await sleep(200); await levels();
+    check('清空后商店里没有残留', G.drops.length === 0, { drops: G.drops.length, state: G.state });
+    return out;
+  });
+  results.push(...dropFlow);
+
+  // ---------- 波次阶梯、Boss、属性面板、微光 ----------
+  const specFlow = await page.evaluate(async () => {
+    const D = window.__STARFALL__, G = D.raw, out = [], sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const check = (name, ok, detail) => out.push({ name, ok: !!ok, detail });
+    const levels = async () => { for (let i = 0; i < 100 && G.state === 'levelup'; i++) { D.choose(0); await sleep(5); if (D.gainOpen()) D.gainClose(); await sleep(5); } };
+    const s2 = D.waves(2), s16 = D.waves(16), s21 = D.waves(21), s41 = D.waves(41);
+    check('血量随波次增长', s16.hp > s2.hp && s21.hp > s16.hp && s41.hp > s21.hp * 3, { s2, s16, s21, s41 });
+    check('无尽每波 1.18 倍', Math.abs(s21.hp - (1 + 19 * .13) * 1.18) < .002 && Math.abs(s41.hp - (1 + 19 * .13) * Math.pow(1.18, 21)) < .05, { s21: s21.hp, s41: s41.hp });
+    const dscale = D.difficulty();
+    check('难度系数已加强', dscale.normal.hp === 1.1 && dscale.normal.spawn === 1 && dscale.hard.hp === 1.55 && dscale.hard.damage === 1.45 && dscale.story.hp === .65, { normal: dscale.normal, hard: dscale.hard });
+    const sawDef = D.weaponDefs().find((w) => w.id === 'saw');
+    check('星环锯是黄色', sawDef && sawDef.color === '#ffe14a', sawDef);
+    check('5/10/20 波 Boss 安排', D.waves(5).mini && !D.waves(5).boss && D.waves(10).boss && !D.waves(10).mini && D.waves(20).boss && D.waves(25).mini && D.waves(30).boss);
+
+    D.start('voyager', 'normal'); D.god(true); await sleep(150);
+    D.gotoWave(5); await sleep(280);
+    const mini = G.enemies.find((e) => e.mini);
+    check('第 5 波小首领', !!mini, mini && { kind: mini.kind, hp: Math.round(mini.maxHp) });
+    D.skipWave(); await sleep(240); await levels();
+    check('小首领不卡波次', G.state === 'shop', G.state);
+    D.next(); await sleep(140); D.gotoWave(10); await sleep(280);
+    check('第 10 波星骸督军', G.enemies.some((e) => e.boss && e.kind === 'boss1'));
+    D.gotoWave(20); await sleep(280);
+    check('第 20 波虚空母体', G.enemies.some((e) => e.boss && e.kind === 'boss2'));
+    D.gotoWave(30); await sleep(280);
+    check('无尽第 30 波大 Boss', G.enemies.some((e) => e.boss && e.kind === 'boss1'));
+    D.gotoWave(40); await sleep(280);
+    check('无尽第 40 波终极 Boss', G.enemies.some((e) => e.boss && e.kind === 'boss2'));
+
+    // Boss 狂暴：速度与冲锋 ×1.3、射击冷却 ×0.77
+    const boss = G.enemies.find((e) => e.boss);
+    const trial = (enrage, setup) => {
+      G.enemies = [boss]; G.run.enrage = enrage;
+      boss.x = 420; boss.y = 260; boss.mode = 'move'; boss.modeTime = 0;
+      boss.specialCd = 999; boss.shootCd = 999; boss.touchCd = 999;
+      setup && setup(boss);
+      D.step(1);
+      return { d: +Math.hypot(boss.x - 420, boss.y - 260).toFixed(3), shoot: +boss.shootCd.toFixed(2) };
+    };
+    const m0 = trial(false), m1 = trial(true);
+    const c0 = trial(false, (e) => { e.mode = 'charge'; e.modeTime = 9; e.vx = 1; e.vy = 0; });
+    const c1 = trial(true, (e) => { e.mode = 'charge'; e.modeTime = 9; e.vx = 1; e.vy = 0; });
+    const sc0 = trial(false, (e) => { e.shootCd = 0; e.specialCd = 999; });
+    const sc1 = trial(true, (e) => { e.shootCd = 0; e.specialCd = 999; });
+    G.run.enrage = false;
+    check('狂暴让 Boss 移动快 1.3 倍', Math.abs(m1.d / m0.d - 1.3) < .02, { plain: m0.d, rage: m1.d });
+    check('狂暴让冲锋快 1.3 倍', Math.abs(c1.d / c0.d - 1.3) < .02, { plain: c0.d, rage: c1.d });
+    check('狂暴缩短 Boss 射击冷却', Math.abs(sc1.shoot - 3.2 * .77) < .02 && sc0.shoot > sc1.shoot, { plain: sc0.shoot, rage: sc1.shoot });
+
+    // 处决阈值上限 30%
+    for (let i = 0; i < 12; i++) D.mods({ execute: .06 });
+    const exRow = D.stats().find((r) => r[0] === '处决阈值');
+    check('处决阈值封顶 30%', G.p.execute === .3 && /上限/.test(exRow[1]), { execute: G.p.execute, row: exRow });
+
+    D.gotoWave(1); await sleep(80); D.skipWave(); await sleep(240); await levels();
+    const rows = document.querySelectorAll('#shop .statpanel .statrow').length;
+    const txt = document.querySelector('#shop .statpanel .statlist').textContent;
+    check('商店左侧列出全部属性', rows === 24 && /生命/.test(txt) && /暴击率/.test(txt) && /处决阈值/.test(txt) && /首领伤害/.test(txt) && /移动速度/.test(txt) && !/移速加成|等级|击杀/.test(txt), { rows });
+    D.next(); await sleep(160);
+    check('战斗中不显示属性面板', getComputedStyle(document.querySelector('#shop')).display === 'none' && getComputedStyle(document.querySelector('#paused')).display === 'none');
+    D.pause(); await sleep(100);
+    const prow = document.querySelectorAll('#paused .statpanel .statrow').length;
+    check('暂停左侧列出属性', prow === 24 && getComputedStyle(document.querySelector('#paused')).display !== 'none', { prow });
+    D.resume(); await sleep(80);
+    check('战斗界面没有武器条', !document.querySelector('#weapons'));
+
+    G.p.weapons = [{ id: 'pulse', tier: 0, cooldown: 0, angle: 0 }, { id: 'pulse', tier: 0, cooldown: 0, angle: 0 }, { id: 'smg', tier: 0, cooldown: 0, angle: 0 }];
+    D.skipWave(); await sleep(280); await levels(); D.coins(1200); await sleep(20);
+    let inv = [...document.querySelectorAll('#shopInventory .invitem')];
+    check('可合成的槽位有微光', inv.length === 3 && inv.filter((c) => c.classList.contains('mergeable')).length === 2, inv.map((c) => c.className));
+    const ga = getComputedStyle(document.querySelector('#shopInventory .mergeable')).animationDuration;
+    check('微光 1 秒一循环', ga === '1s', ga);
+    G.p.weapons = [{ id: 'pulse', tier: 0, cooldown: 0, angle: 0 }, { id: 'smg', tier: 0, cooldown: 0, angle: 0 }];
+    D.coins(0); await sleep(20);
+    inv = [...document.querySelectorAll('#shopInventory .invitem')];
+    check('没有同名时微光消失', inv.length === 2 && !inv.some((c) => c.classList.contains('mergeable')), inv.map((c) => c.className));
+    return out;
+  });
+  results.push(...specFlow);
+
+  // ---------- 商店界面细节 ----------
+  const uiFlow = await page.evaluate(async () => {
+    const D = window.__STARFALL__, G = D.raw, out = [], sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const check = (name, ok, detail) => out.push({ name, ok: !!ok, detail });
+    const levels = async () => { for (let i = 0; i < 100 && G.state === 'levelup'; i++) { D.choose(0); await sleep(5); if (D.gainOpen()) D.gainClose(); await sleep(5); } };
+    D.start('voyager', 'normal'); D.god(true); await sleep(140);
+    D.xp(40); await sleep(160);
+    const firstCard = document.querySelector('#upgradeCards .choice h3');
+    if (G.state === 'levelup' && firstCard) {
+      const nm = (firstCard.lastChild.textContent || '').trim();
+      firstCard.click(); await sleep(80);
+      const gp = document.querySelector('#gainPop');
+      check('选完升级弹出获得提示', gp.classList.contains('active') && /已获得/.test(gp.textContent) && gp.textContent.includes(nm), { nm, txt: gp.textContent.slice(0, 50) });
+      D.gainClose(); await sleep(70);
+    } else check('选完升级弹出获得提示', false, '没有升级卡');
+    await levels();
+    D.skipWave(); await sleep(300); await levels(); D.coins(900);
+    check('商店已打开', G.state === 'shop', G.state);
+    const sc = document.querySelector('.shophead .shopcoins');
+    const h2r = document.querySelector('.shophead h2').getBoundingClientRect();
+    const scr = sc ? sc.getBoundingClientRect() : null;
+    const pr = document.querySelector('#shop .panel').getBoundingClientRect();
+    check('星屑在标题行右侧', !!document.querySelector('.shophead #shopCoins') && !document.querySelector('#shop .shopfoot #shopCoins') && scr && Math.abs((scr.top + scr.bottom) / 2 - (h2r.top + h2r.bottom) / 2) < 14 && (pr.right - scr.right) < 40, { coinRight: scr && Math.round(scr.right), panelRight: Math.round(pr.right) });
+    const card = document.querySelector('#shopGrid .shopitem'), h3 = card.querySelector('h3');
+    check('图标在名字前面', h3 && h3.querySelector('.ico') && h3.firstElementChild.classList.contains('ico'), h3 && h3.innerHTML.slice(0, 80));
+    const txt = () => document.querySelector('#rerollBtn').textContent;
+    check('首次刷新 3', /3/.test(txt()), txt());
+    D.reroll(); await sleep(20);
+    check('第二次刷新 4 而不是 5', /4/.test(txt()), txt());
+    G.p.damagePct = .25; G.p.speedPct = -.12; G.p.damageTaken = .1; D.coins(0); await sleep(20);
+    const row = (n) => [...document.querySelectorAll('#shop .statpanel .statrow')].find((r) => r.querySelector('span').textContent === n);
+    const col = (n) => { const b = row(n)?.querySelector('b'); return b ? getComputedStyle(b).color : ''; };
+    check('正数属性显示红色', row('伤害')?.querySelector('b').classList.contains('pos') && col('伤害') === 'rgb(255, 127, 141)', { cls: row('伤害')?.querySelector('b').className, c: col('伤害') });
+    check('负数属性显示绿色', row('移动速度')?.querySelector('b').classList.contains('neg') && col('移动速度') === 'rgb(79, 224, 166)', { c: col('移动速度') });
+    check('移速合并成一行', !row('移速加成') && /^\d+/.test(row('移动速度')?.textContent.replace('移动速度', '') || ''));
+    G.p.damagePct = 0; G.p.speedPct = 0; G.p.damageTaken = 0;
+    G.p.weapons = ['pulse', 'smg', 'shotgun', 'rail'].map((id) => ({ id, tier: 0, cooldown: 0, angle: 0 }));
+    D.coins(0); await sleep(30);
+    const grid = document.querySelector('#shopInventory');
+    check('武器库三列', getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length === 3, getComputedStyle(grid).gridTemplateColumns);
+    const metaTxt = document.querySelector('#shopInventory .invmeta').textContent.trim();
+    check('武器槽只写基础伤害', /^基础伤害 \d+$/.test(metaTxt), metaTxt);
+    check('血条半宽、字号 13px', getComputedStyle(document.querySelector('.vitals')).width === '205px' && getComputedStyle(document.querySelector('#hpText')).fontSize === '13px', { w: getComputedStyle(document.querySelector('.vitals')).width, f: getComputedStyle(document.querySelector('#hpText')).fontSize });
+    const tops = [...document.querySelectorAll('#shopInventory .invitem')].map((e) => Math.round(e.getBoundingClientRect().top));
+    check('第四把武器换行', tops.length === 4 && Math.max(tops[0], tops[1], tops[2]) - Math.min(tops[0], tops[1], tops[2]) < 2 && tops[3] > tops[0] + 4, tops);
+    G.p.weapons = [{ id: 'pulse', tier: 0, cooldown: 0, angle: 0 }, { id: 'pulse', tier: 0, cooldown: 0, angle: 0 }, { id: 'smg', tier: 0, cooldown: 0, angle: 0 }];
+    D.coins(0); await sleep(20); D.coins(1500);
+    const acts = document.querySelector('#shopInventory .invitem .invacts'), abtn = [...acts.querySelectorAll('button')];
+    check('合成与回收同一行且留间隔', abtn.length === 2 && abtn[0].classList.contains('mergebtn') && Math.abs(abtn[0].getBoundingClientRect().top - abtn[1].getBoundingClientRect().top) < 2 && (abtn[1].getBoundingClientRect().left - abtn[0].getBoundingClientRect().right) >= 6, { n: abtn.length });
+    check('回收按钮自带收益', /回收 \+\d+/.test(abtn[1].textContent), abtn[1].textContent);
+    check('按钮够宽', abtn.every((b) => b.getBoundingClientRect().width >= 60), abtn.map((b) => Math.round(b.getBoundingClientRect().width)));
+    document.querySelector('#shopInventory .mergebtn').click(); await sleep(30);
+    check('合成弹确认框', document.querySelector('#confirm').classList.contains('active'));
+    D.cfCancel(); await sleep(30);
+    check('取消后两把都还在', document.querySelector('#confirm').classList.contains('active') === false && G.p.weapons.length === 3, G.p.weapons.length);
+    document.querySelector('#shopInventory .mergebtn').click(); await sleep(30); D.cfOk(); await sleep(40);
+    check('确认后升阶', G.p.weapons.length === 2 && G.p.weapons[0].tier === 1, G.p.weapons);
+    const coinsPre = G.p.coins;
+    document.querySelector('#shopInventory [data-recycle]').click(); await sleep(30);
+    check('回收弹确认框', document.querySelector('#confirm').classList.contains('active'));
+    D.cfCancel(); await sleep(30);
+    check('取消回收不扣武器', G.p.weapons.length === 2 && G.p.coins === coinsPre, { n: G.p.weapons.length });
+    document.querySelector('#shopInventory [data-recycle]').click(); await sleep(30); D.cfOk(); await sleep(40);
+    check('确认回收退钱', G.p.weapons.length === 1 && G.p.coins > coinsPre, { n: G.p.weapons.length, coins: G.p.coins });
+    document.querySelector('#pauseSettingsBtn').click(); await sleep(30);
+    const mp = document.querySelector('#modalPanel');
+    check('瞄准设置已移除、换成移动摇杆', !document.querySelector('#aimInput') && !!document.querySelector('#stickInput') && /移动摇杆/.test(mp.textContent));
+    const sel = document.querySelector('#stickInput');
+    check('摇杆模式为浮动/固定', [...sel.options].map((o) => o.value).join(',') === 'float,fixed');
+    sel.value = 'fixed'; sel.dispatchEvent(new Event('change')); await sleep(40);
+    const ss1 = D.stickState();
+    check('选固定后打开选址层', ss1.open === true, ss1);
+    const el = document.querySelector('#stickSetup');
+    el.dispatchEvent(new PointerEvent('pointerdown', { clientX: 318, clientY: 252, bubbles: true, pointerId: 7, pointerType: 'touch' }));
+    el.dispatchEvent(new PointerEvent('pointerup', { clientX: 318, clientY: 252, bubbles: true, pointerId: 7, pointerType: 'touch' }));
+    await sleep(30); document.querySelector('#ssOk').click(); await sleep(40);
+    const ss2 = D.stickState();
+    check('选址结果本局有效', Math.abs(ss2.pos.x - 318) < 3 && Math.abs(ss2.pos.y - 252) < 3 && ss2.open === false, ss2);
+    check('选址后回到商店', G.state === 'shop', G.state);
+    D.stick('float', null); await sleep(20);
+    check('可以切回浮动摇杆', D.stickState().mode === 'float');
+    return out;
+  });
+  results.push(...uiFlow);
+
+  await page.evaluate(async () => { const D = window.__STARFALL__; D.start('lucky', 'normal'); D.god(true); D.skipWave(); await new Promise((r) => setTimeout(r, 150)); D.coins(500); });
+  await page.screenshot(path.join(ART, 'shot-shop.png'));
+
+  // ---------- 小屏与媒体查询 ----------
+  const small = await browser.newPage({ width: 667, height: 375 });
+  small.onError((e) => errors.push('small: ' + e.message));
+  await small.goto(`${site}/?debug=1&seed=7`);
+  await small.evaluate(async () => {
+    const D = window.__STARFALL__; D.start('voyager', 'normal'); D.god(true);
+    await new Promise((r) => setTimeout(r, 150)); D.skipWave(); await new Promise((r) => setTimeout(r, 200));
+    for (let i = 0; i < 12; i++) { if (D.gainOpen()) D.gainClose(); else if (D.raw.state === 'levelup') D.choose(0); await new Promise((r) => setTimeout(r, 10)); }
+  });
+  const smallMetrics = await small.evaluate(() => {
+    const panel = document.querySelector('#shop .panel'), g = document.querySelector('.shopgrid');
+    return {
+      state: __STARFALL__.raw.state,
+      cols: getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length,
+      fit: panel.scrollHeight <= panel.clientHeight + 1,
+      foot: Math.round(document.querySelector('.shopfoot').getBoundingClientRect().bottom),
+      vh: innerHeight,
+    };
+  });
+  check('矮横屏商店不被撑爆', smallMetrics.state === 'shop' && smallMetrics.fit && smallMetrics.foot <= smallMetrics.vh, smallMetrics);
+  await small.screenshot(path.join(ART, 'shot-small-shop.png'));
+  await small.setViewport({ width: 700, height: 900 });
+  await small.evaluate(() => new Promise((r) => setTimeout(r, 220)));
+  const wide = await small.evaluate(() => getComputedStyle(document.querySelector('.shopgrid')).gridTemplateColumns.split(' ').filter(Boolean).length);
+  check('窄高屏走两列布局（媒体查询生效）', wide === 2, { cols: wide });
+  await small.close();
+
+  // ---------- 手机触屏 ----------
+  const mobile = await browser.newPage({ width: 844, height: 390, dpr: 2, mobile: true, touch: true });
+  mobile.onError((e) => errors.push('mobile: ' + e.message));
+  await mobile.goto(`${site}/?debug=1&seed=456`);
+  await mobile.bringToFront();
+  await mobile.evaluate(() => { __STARFALL__.start('swift', 'normal'); __STARFALL__.god(true); });
+  await sleep(500);
+  const mBefore = await mobile.evaluate(() => ({ x: __STARFALL__.raw.p.x, y: __STARFALL__.raw.p.y }));
+  const cdp = await mobile.createCDPSession();
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 740, y: 280, id: 2 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 700, y: 225, id: 2 }] });
+  await sleep(420);
+  const rightOnly = await mobile.evaluate(() => ({ x: __STARFALL__.raw.p.x, y: __STARFALL__.raw.p.y }));
+  check('右半屏触摸不再驱动任何东西', Math.hypot(rightOnly.x - mBefore.x, rightOnly.y - mBefore.y) < 1.5, { mBefore, rightOnly });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); await sleep(90);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 100, y: 280, id: 1 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 152, y: 280, id: 1 }] });
+  await sleep(620);
+  const mAfter = await mobile.evaluate(() => ({ x: __STARFALL__.raw.p.x, y: __STARFALL__.raw.p.y, state: __STARFALL__.raw.state }));
+  check('单指移动摇杆生效', Math.hypot(mAfter.x - mBefore.x, mAfter.y - mBefore.y) > 20, { mBefore, mAfter });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); await sleep(100);
+  const stop1 = await mobile.evaluate(() => ({ x: __STARFALL__.raw.p.x, y: __STARFALL__.raw.p.y }));
+  await sleep(300);
+  const stop2 = await mobile.evaluate(() => ({ x: __STARFALL__.raw.p.x, y: __STARFALL__.raw.p.y }));
+  check('抬手立即停下', Math.hypot(stop2.x - stop1.x, stop2.y - stop1.y) < 1, { stop1, stop2 });
+
+  await mobile.evaluate(() => { __STARFALL__.stick('fixed', { x: 140, y: 300 }); __STARFALL__.start('swift', 'normal'); __STARFALL__.god(true); });
+  await sleep(420);
+  const f0 = await mobile.evaluate(() => ({ x: __STARFALL__.raw.p.x, y: __STARFALL__.raw.p.y }));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 400, y: 300, id: 5 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 400, y: 372, id: 5 }] });
+  await sleep(420);
+  const f1 = await mobile.evaluate(() => ({ x: __STARFALL__.raw.p.x, y: __STARFALL__.raw.p.y }));
+  check('固定摇杆以保存位置为基准', f1.x - f0.x > 8 && f1.y > f0.y, { f0, f1 });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); await sleep(140);
+  await mobile.evaluate(() => { __STARFALL__.stick('float', null); });
+  const f2 = await mobile.evaluate(() => ({ x: __STARFALL__.raw.p.x, y: __STARFALL__.raw.p.y }));
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 400, y: 300, id: 6 }] });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 400, y: 372, id: 6 }] });
+  await sleep(420);
+  const f3 = await mobile.evaluate(() => ({ x: __STARFALL__.raw.p.x, y: __STARFALL__.raw.p.y }));
+  check('浮动摇杆跟随手指', Math.abs(f3.x - f2.x) < 9 && f3.y - f2.y > 8, { f2, f3 });
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] }); await sleep(100);
+  await mobile.screenshot(path.join(ART, 'shot-mobile.png'));
+  await mobile.setViewport({ width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await sleep(300);
+  const portrait = await mobile.evaluate(() => ({ state: __STARFALL__.raw.state, rotate: getComputedStyle(document.querySelector('#rotate')).display }));
+  check('竖屏暂停并提示旋转', portrait.state === 'paused' && portrait.rotate === 'flex', portrait);
+  await mobile.setViewport({ width: 844, height: 390, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await sleep(250);
+  await mobile.evaluate(() => __STARFALL__.resume());
+  check('横屏可以继续', await mobile.evaluate(() => __STARFALL__.raw.state === 'playing'));
+  await mobile.close();
+
+  // ---------- 键盘：F 全屏 ----------
+  const kb = await browser.newPage({ width: 1280, height: 720 });
+  kb.onError((e) => errors.push('kb: ' + e.message));
+  await kb.goto(`${site}/?debug=1&seed=5`);
+  await kb.evaluate(() => { __STARFALL__.start('voyager', 'normal'); __STARFALL__.god(true); });
+  await sleep(200);
+  await kb.keyboardPress('KeyF');
+  await sleep(300);
+  const fs1 = await kb.evaluate(() => ({ fs: !!document.fullscreenElement, state: __STARFALL__.raw.state }));
+  check('F 键进入全屏且不打断游戏', fs1.fs === true && fs1.state === 'playing', fs1);
+  await kb.close();
+
+  // ---------- 离线 file:// ----------
+  const offline = await browser.newPage({ width: 1280, height: 720 });
+  offline.onError((e) => errors.push('offline: ' + e.message));
+  await offline.goto(pathToFileURL(path.join(ROOT, 'index.html')).href + '?debug=1&seed=9');
+  check('file:// 下暴露游戏', (await offline.evaluate(() => typeof window.__STARFALL__)) === 'object');
+  await offline.evaluate(() => { __STARFALL__.start(); __STARFALL__.god(true); });
+  await sleep(250);
+  check('file:// 下可以正常游玩', await offline.evaluate(() => __STARFALL__.snapshot().state === 'playing' && __STARFALL__.snapshot().time > 0));
+  await offline.close();
+
+  // ---------- 密集波压力 ----------
+  await page.bringToFront();
+  await page.evaluate(() => { const D = __STARFALL__; D.start('engineer', 'hard'); D.god(true); D.gotoWave(18); });
+  await sleep(1000);
+  await page.evaluate(() => { const G = __STARFALL__.raw, e = G.enemies[0]; if (e) { for (let i = 0; i < 220; i++) G.enemies.push({ ...e, x: 30 + Math.random() * 1540, y: 30 + Math.random() * 840, hp: e.maxHp, dead: false }); } });
+  await sleep(3500);
+  const stress = await page.evaluate(() => __STARFALL__.snapshot());
+  check('密集波次仍然流畅', stress.state === 'playing' && stress.enemies <= 260 && stress.bullets <= 700, stress);
+  check('浏览器无运行时报错', errors.length === 0, errors);
+} finally {
+  await browser.close();
+  await server.close();
+}
+
+const failed = results.filter((r) => !r.ok);
+const summary = { driver: undefined, passed: results.length - failed.length, failed: failed.length, errors, failedTests: failed };
+const reportPath = path.join(ART, 'test-report.json');
+fs.writeFileSync(reportPath, JSON.stringify({ ...summary, results }, null, 2));
+console.log(JSON.stringify({ passed: summary.passed, failed: summary.failed, errors, failedTests: failed }, null, 2));
+console.log('报告：' + reportPath);
+process.exit(failed.length ? 1 : 0);

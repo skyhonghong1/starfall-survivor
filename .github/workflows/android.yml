@@ -20,6 +20,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      # 只允许官方 Gradle wrapper jar，避免仓库被塞进篡改过的 wrapper
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+      - name: Cache Gradle
+        uses: gradle/actions/setup-gradle@v4
       - name: Set up Android SDK
         run: |
           set -e
@@ -30,6 +35,24 @@ jobs:
           echo "sdkmanager: $SDKMGR"
           yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
           "$SDKMGR" "platforms;android-35" "build-tools;35.0.0" > /dev/null
+      # 版本号唯一来源是 tag：页面上写的版本、APK 的 versionName、release 名三者必须一致
+      - name: Resolve version from tag
+        run: |
+          set -e
+          PAGE_VER=$(sed -n "s/.*const VERSION='\([^']*\)'.*/\1/p" index.html | head -1)
+          if [ -z "$PAGE_VER" ]; then echo "index.html 里找不到 const VERSION"; exit 1; fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            VER="${GITHUB_REF_NAME#v}"
+            if [ "$VER" != "$PAGE_VER" ]; then
+              echo "tag 版本 ${VER} 与 index.html 的 VERSION ${PAGE_VER} 不一致"; exit 1
+            fi
+          else
+            VER="$PAGE_VER"
+          fi
+          CODE=$(echo "$VER" | awk -F. '{printf "%d", $1*10000+$2*100+$3}')
+          echo "版本 ${VER} / code ${CODE}"
+          echo "STARFALL_VERSION_NAME=$VER" >> "$GITHUB_ENV"
+          echo "STARFALL_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
       - name: Make Gradle executable
         run: chmod +x android/gradlew
       # A single, stable signing key means an updated APK installs straight over the old one,
@@ -51,16 +74,22 @@ jobs:
           } > android/keystore.properties
       - name: Build APK
         run: |
+          set -e
+          ARGS="-PappVersionName=$STARFALL_VERSION_NAME -PappVersionCode=$STARFALL_VERSION_CODE"
           if [ "$HAS_SIGNING" = "true" ]; then
-            ./android/gradlew -p android :app:assembleRelease --no-daemon
+            ./android/gradlew -p android :app:assembleRelease $ARGS --no-daemon
           else
-            ./android/gradlew -p android :app:assembleDebug --no-daemon
+            ./android/gradlew -p android :app:assembleDebug $ARGS --no-daemon
           fi
-      - name: Show APK signing certificate
+      # minSdk 26 的包只有 v2/v3 签名，keytool -printcert -jarfile 读不到，必须用 apksigner
+      - name: Verify APK signature
         run: |
+          set -e
           APK=android/app/build/outputs/apk/release/app-release.apk
           [ -f "$APK" ] || APK=android/app/build/outputs/apk/debug/app-debug.apk
-          keytool -printcert -jarfile "$APK" | grep -E 'Owner|SHA256' || true
+          APKSIGNER="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$APKSIGNER" verify --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt2" dump badging "$APK" | grep -E "^package|versionName" || true
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
