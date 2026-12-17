@@ -60,12 +60,14 @@ jobs:
           if-no-files-found: error
       - name: Name the debug APK after the tag
         if: startsWith(github.ref, 'refs/tags/')
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk "starfall-survivor-${{ github.ref_name }}-debug.apk"
+        run: |
+          VER="${GITHUB_REF_NAME#v}"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "starfall-survivor-${VER}-debug.apk"
       - name: Publish debug APK to tag release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: starfall-survivor-${{ github.ref_name }}-debug.apk
+          files: starfall-survivor-*-debug.apk
           generate_release_notes: true
       - name: Add signed release APK
         if: startsWith(github.ref, 'refs/tags/') && env.HAS_SIGNING == 'true'
