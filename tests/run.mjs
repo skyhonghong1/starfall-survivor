@@ -297,15 +297,20 @@ try {
     const exRow = D.stats().find((r) => r[0] === '处决阈值');
     check('处决阈值封顶 30%', G.p.execute === .3 && /上限/.test(exRow[1]), { execute: G.p.execute, row: exRow });
 
+    // 暴击率上限 80%
+    for (let i = 0; i < 30; i++) D.mods({ crit: .05 });
+    const crRow = D.stats().find((r) => r[0] === '暴击率');
+    check('暴击率封顶 80%', Math.abs(G.p.crit - .8) < 1e-9 && /80%/.test(crRow[1]) && /上限/.test(crRow[1]), { crit: G.p.crit, row: crRow });
+
     D.gotoWave(1); await sleep(80); D.skipWave(); await sleep(240); await levels();
     const rows = document.querySelectorAll('#shop .statpanel .statrow').length;
     const txt = document.querySelector('#shop .statpanel .statlist').textContent;
-    check('商店左侧列出全部属性', rows === 25 && /生命/.test(txt) && /暴击率/.test(txt) && /处决阈值/.test(txt) && /首领伤害/.test(txt) && /移动速度/.test(txt) && !/移速加成|等级|击杀/.test(txt), { rows });
+    check('商店左侧列出全部属性', rows === 24 && /生命/.test(txt) && /暴击率/.test(txt) && /处决阈值/.test(txt) && /首领伤害/.test(txt) && /移动速度/.test(txt) && !/移速加成|等级|击杀|范围 \/ 爆炸/.test(txt), { rows });
     D.next(); await sleep(700); // 离场过渡 280ms，等它走完再看计算样式
     check('战斗中不显示属性面板', getComputedStyle(document.querySelector('#shop')).visibility === 'hidden' && getComputedStyle(document.querySelector('#paused')).visibility === 'hidden');
     D.pause(); await sleep(100);
     const prow = document.querySelectorAll('#paused .statpanel .statrow').length;
-    check('暂停左侧列出属性', prow === 25 && getComputedStyle(document.querySelector('#paused')).display !== 'none', { prow });
+    check('暂停左侧列出属性', prow === 24 && getComputedStyle(document.querySelector('#paused')).display !== 'none', { prow });
     D.resume(); await sleep(80);
     check('战斗界面没有武器条', !document.querySelector('#weapons'));
 
@@ -366,7 +371,7 @@ try {
     check('武器库三列', getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length === 3, getComputedStyle(grid).gridTemplateColumns);
     const metaTxt = document.querySelector('#shopInventory .invmeta').textContent.trim();
     check('武器槽只写基础伤害', /^基础伤害 \d+$/.test(metaTxt), metaTxt);
-    check('血量数字字号 13px', getComputedStyle(document.querySelector('#hpText')).fontSize === '13px', getComputedStyle(document.querySelector('#hpText')).fontSize);
+    check('血条中间不再显示数字', !document.querySelector('#hpText') && !document.querySelector('#hud .hpbar .hpnum'));
     const tops = [...document.querySelectorAll('#shopInventory .invitem')].map((e) => Math.round(e.getBoundingClientRect().top));
     check('第四把武器换行', tops.length === 4 && Math.max(tops[0], tops[1], tops[2]) - Math.min(tops[0], tops[1], tops[2]) < 2 && tops[3] > tops[0] + 4, tops);
     G.p.weapons = [{ id: 'pulse', tier: 0, cooldown: 0, angle: 0 }, { id: 'pulse', tier: 0, cooldown: 0, angle: 0 }, { id: 'smg', tier: 0, cooldown: 0, angle: 0 }];
@@ -424,7 +429,7 @@ try {
     panel.querySelector('.statghead[data-gtoggle="输出"]').click();
     await sleep(30);
     check('点组头展开输出组', openGroups().includes('输出') && visibleRows() > before, { before, after: visibleRows(), open: openGroups() });
-    check('折叠只是隐藏，DOM 仍保留 25 行', panel.querySelectorAll('.statrow').length === 25, panel.querySelectorAll('.statrow').length);
+    check('折叠只是隐藏，DOM 仍保留 25 行', panel.querySelectorAll('.statrow').length === 24, panel.querySelectorAll('.statrow').length);
     panel.querySelector('.statghead[data-gtoggle="输出"]').click();
     await sleep(30);
     check('再点一次收起输出组', !openGroups().includes('输出') && visibleRows() === before, openGroups());
@@ -674,12 +679,12 @@ try {
     const hud = document.querySelector('#hud');
     const icons = document.querySelectorAll('#icons symbol').length;
     const glass = getComputedStyle(document.querySelector('#shop .panel'));
-    const slots = document.querySelectorAll('#wslots');
-    return { icons, hudHasXp: !!document.querySelector('#hud .xpbar'), hudHasSlots: slots.length === 1,
+    const hasSlots = !!document.querySelector('#wslots');
+    return { icons, hudHasXp: !!document.querySelector('#hud .xpbar'), hasSlots,
       blur: glass.backdropFilter || glass.webkitBackdropFilter, heroTint: __STARFALL__.snapshot().state };
   });
   check('内联 SVG 图标齐备', visual.icons >= 20, visual.icons);
-  check('战斗 HUD 使用新结构', visual.hudHasXp && visual.hudHasSlots, visual);
+  check('战斗 HUD 使用新结构且没有武器条容器', visual.hudHasXp && !visual.hasSlots, visual);
   check('玻璃面板启用了模糊', /blur/.test(visual.blur || ''), visual.blur);
   await page.evaluate(() => { document.body.dataset.fx = 'low'; });
   await sleep(120);
@@ -773,6 +778,14 @@ try {
   });
   check('属性满值后升级不再出现该属性选项', capped.bad.length === 0 && capped.n > 20, capped);
 
+  const areaGone = await page.evaluate(() => {
+    const D = __STARFALL__;
+    const n = D.names();
+    const all = [...n.items, ...n.upgrades];
+    return { banned: all.filter((x) => /裂变弹芯|扩容器/.test(x)), statRow: D.stats().some((r) => /范围 \/ 爆炸/.test(r[0])) };
+  });
+  check('“范围 / 爆炸”属性及其专属道具已移除', !areaGone.statRow && areaGone.banned.length === 0, areaGone);
+
   const names = await page.evaluate(() => __STARFALL__.names());
   check('磁轨步枪已改名磁轨98K', names.weapons.includes('磁轨98K') && !names.weapons.includes('磁轨步枪'), names.weapons.slice(3, 5));
 
@@ -809,10 +822,9 @@ try {
   const slotOrder = await page.evaluate(async () => {
     const D = __STARFALL__, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     D.next(); await sleep(420);
-    const slots = [...document.querySelectorAll('#wslots .wslot')].map((s) => s.title);
-    return { slots, state: D.raw.state };
+    return { wslots: document.querySelectorAll('#wslots').length, n: D.raw.p.weapons.length, state: D.raw.state };
   });
-  check('战斗武器槽与商店同序', slotOrder.state === 'playing' && slotOrder.slots.length === 4 && slotOrder.slots[0].includes('Ⅱ') && slotOrder.slots.slice(1).every((s) => /Ⅰ$/.test(s)), slotOrder);
+  check('战斗中不再显示武器条', slotOrder.state === 'playing' && slotOrder.wslots === 0 && slotOrder.n === 4, slotOrder);
 
   const hudInfo = await page.evaluate(() => {
     const D = __STARFALL__;
@@ -821,7 +833,7 @@ try {
     const chips = [...document.querySelectorAll('#hud .hudchips .chip')];
     const clock = r(document.querySelector('#hud .clock')), pb = r(document.querySelector('#pauseBtn'));
     return {
-      hpw: Math.round(r(hp).width), xpw: Math.round(r(xp).width), hpBottom: Math.round(r(hp).bottom), xpTop: Math.round(r(xp).top), xpBottom: Math.round(r(xp).bottom),
+      hpw: Math.round(r(hp).width), xpw: Math.round(r(xp).width), hpH: Math.round(r(hp).height), xpH: Math.round(r(xp).height), hpBottom: Math.round(r(hp).bottom), xpTop: Math.round(r(xp).top), xpBottom: Math.round(r(xp).bottom),
       fill: getComputedStyle(document.querySelector('#hpFill')).backgroundImage, xf: getComputedStyle(document.querySelector('#xpFill')).backgroundImage,
       chips: chips.map((c) => c.textContent.replace(/\s+/g, '')),
       chipTop: Math.round(chips[0].getBoundingClientRect().top), pbBottom: Math.round(pb.bottom), pbRight: Math.round(pb.right),
@@ -832,7 +844,8 @@ try {
     };
   });
   check('血条与经验条等长且血条在上', hudInfo.hpw === hudInfo.xpw && hudInfo.hpw > 200 && hudInfo.hpBottom <= hudInfo.xpTop + 1, hudInfo);
-  check('血条改红色、经验条亮蓝', /255, 47, 74/.test(hudInfo.fill) && /31, 139, 255/.test(hudInfo.xf), { fill: hudInfo.fill, xf: hudInfo.xf });
+  check('血条改红色、经验条亮蓝', /255, 47, 74/.test(hudInfo.fill) && /15, 125, 255/.test(hudInfo.xf), { fill: hudInfo.fill, xf: hudInfo.xf });
+  check('血条压矮、经验条加高', hudInfo.hpH <= 12 && hudInfo.xpH >= 12 && hudInfo.xpH > hudInfo.hpH, { hpH: hudInfo.hpH, xpH: hudInfo.xpH });
   check('等级数字高亮放大', hudInfo.lvWeight === '900' && parseFloat(hudInfo.lvSize) >= 14, { w: hudInfo.lvWeight, s: hudInfo.lvSize });
   check('右侧只剩波次与星屑两格并竖排在按钮下方', hudInfo.chips.length === 2 && /波次/.test(hudInfo.chips[0]) && /星屑/.test(hudInfo.chips[1]) && hudInfo.chipTop >= hudInfo.pbBottom - 2 && !hudInfo.hasKill && !hudInfo.hasObj, hudInfo);
   check('倒计时移到顶部中间、在经验条下方', Math.abs(hudInfo.clockCx - hudInfo.vw / 2) <= 4 && hudInfo.clockTop >= hudInfo.xpBottom, hudInfo);
