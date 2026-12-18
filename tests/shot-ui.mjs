@@ -21,6 +21,9 @@ const scenes = {
   shop: async (p) => {
     await p.evaluate(() => { const D = window.__STARFALL__; D.start('voyager', 'normal'); D.god(); D.coins(220); D.skipWave(); D.step(3); });
   },
+  battle: async (p) => {
+    await p.evaluate(() => { const D = window.__STARFALL__; D.start('voyager', 'normal'); D.god(); D.gotoWave(12); D.step(180); });
+  },
   paused: async (p) => {
     await p.evaluate(() => { const D = window.__STARFALL__; D.start('voyager', 'normal'); D.god(); D.step(60); D.pause(); });
   },
