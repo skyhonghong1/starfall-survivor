@@ -42,10 +42,10 @@ try {
     check('样式块花括号配平', false, String(e.stdout || e.message).slice(0, 200));
   }
   check('已购卡片更淡、锁图标同步变灰', /\.shopitem\.sold h3[^{]*\{opacity:\.26;filter:grayscale\(1\) brightness\(\.78\)\}/.test(indexHtml) && /\.shopitem\.sold \.lockbtn\{opacity:\.22/.test(indexHtml));
-  check('买不起的价格变灰', /\.price\.poor\{color:#8394ab/.test(indexHtml) && /cost>G\.p\.coins\?' poor'/.test(indexHtml));
-  check('升级弹窗去掉绿框', /#gainPop \.gaincard\{[^}]*border:1px solid rgba\(126,160,205,\.42\)/.test(indexHtml) && !/#gainPop \.gaincard\{[^}]*4ee0a8/i.test(indexHtml));
-  check('远程怪弹点无白圈、尺寸未放大', /ctx\.shadowColor='#ff0a2e'/.test(indexHtml) && !/#ff5c78/.test(indexHtml));
-  check('战斗区从顶部留白之下开始', /HUD_TOP=44/.test(indexHtml) && /view\.oy=top\+/.test(indexHtml));
+  check('买不起的价格变灰', /\.price\.poor\{color:#8b8780/.test(indexHtml) && /cost>G\.p\.coins\?' poor'/.test(indexHtml));
+  check('升级弹窗去掉绿框', /#gainPop \.gaincard\{[^}]*border:1px solid rgba\(127,166,192,\.42\)/.test(indexHtml) && !/#gainPop \.gaincard\{[^}]*4ee0a8/i.test(indexHtml));
+  check('远程怪弹点无白圈、尺寸未放大', /ctx\.shadowColor='#e0243f'/.test(indexHtml) && !/#ff5c78|#ff0a2e/.test(indexHtml));
+  check('战斗区从顶部留白之下开始', /HUD_TOP=68/.test(indexHtml) && /view\.oy=top\+/.test(indexHtml));
 
   // ---------- 桌面主流程 ----------
   const page = await browser.newPage({ width: 1280, height: 720 });
@@ -259,7 +259,7 @@ try {
     const dscale = D.difficulty();
     check('难度系数已加强', dscale.normal.hp === 1.1 && dscale.normal.spawn === 1 && dscale.hard.hp === 1.55 && dscale.hard.damage === 1.45 && dscale.story.hp === .65, { normal: dscale.normal, hard: dscale.hard });
     const sawDef = D.weaponDefs().find((w) => w.id === 'saw');
-    check('星环锯是黄色', sawDef && sawDef.color === '#ffe14a', sawDef);
+    check('星环锯是暖金色', sawDef && sawDef.color === '#e2d4b7', sawDef);
     check('5/10/20 波 Boss 安排', D.waves(5).mini && !D.waves(5).boss && D.waves(10).boss && !D.waves(10).mini && D.waves(20).boss && D.waves(25).mini && D.waves(30).boss);
 
     D.start('voyager', 'normal'); D.god(true); await sleep(150);
@@ -366,10 +366,10 @@ try {
     G.p.damagePct = .25; G.p.speedPct = -.12; G.p.damageTaken = .1; D.coins(0); await sleep(20);
     const row = (n) => [...document.querySelectorAll('#shop .statpanel .statrow')].find((r) => r.querySelector('span').textContent === n);
     const col = (n) => { const b = row(n)?.querySelector('b'); return b ? getComputedStyle(b).color : ''; };
-    check('正数属性显示红色', row('伤害')?.querySelector('b').classList.contains('pos') && col('伤害') === 'rgb(255, 77, 94)', { cls: row('伤害')?.querySelector('b').className, c: col('伤害') });
-    check('移动速度数值为正也显示红色', row('移动速度')?.querySelector('b').classList.contains('pos') && col('移动速度') === 'rgb(255, 77, 94)', { c: col('移动速度'), t: row('移动速度')?.textContent });
+    check('正数属性显示红色', row('伤害')?.querySelector('b').classList.contains('pos') && col('伤害') === 'rgb(232, 80, 107)', { cls: row('伤害')?.querySelector('b').className, c: col('伤害') });
+    check('移动速度数值为正也显示红色', row('移动速度')?.querySelector('b').classList.contains('pos') && col('移动速度') === 'rgb(232, 80, 107)', { c: col('移动速度'), t: row('移动速度')?.textContent });
     G.p.damagePct = -.25; D.coins(0); await sleep(120);
-    check('负数属性显示绿色', row('伤害')?.querySelector('b').classList.contains('neg') && col('伤害') === 'rgb(79, 224, 166)', { c: col('伤害'), t: row('伤害')?.textContent });
+    check('负数属性显示绿色', row('伤害')?.querySelector('b').classList.contains('neg') && col('伤害') === 'rgb(111, 168, 148)', { c: col('伤害'), t: row('伤害')?.textContent });
     check('移速合并成一行', !row('移速加成') && /^\d+/.test(row('移动速度')?.textContent.replace('移动速度', '') || ''));
     G.p.damagePct = 0; G.p.speedPct = 0; G.p.damageTaken = 0;
     G.p.weapons = ['pulse', 'smg', 'shotgun', 'rail'].map((id) => ({ id, tier: 0, cooldown: 0, angle: 0 }));
@@ -710,7 +710,7 @@ try {
     const s = getComputedStyle(btn);
     return { on: btn.classList.contains('on'), shadow: s.boxShadow, bg: s.backgroundColor, border: getComputedStyle(card).borderTopColor };
   });
-  check('锁定只高亮锁图标，卡片不加绿框', lockInfo.on && /78, 224, 168/.test(lockInfo.shadow) && /78, 224, 168/.test(lockInfo.bg) && !/78, 224, 168/.test(lockInfo.border), lockInfo);
+  check('锁定只高亮锁图标，卡片不加绿框', lockInfo.on && /143, 168, 155/.test(lockInfo.shadow) && /143, 168, 155/.test(lockInfo.bg) && !/143, 168, 155/.test(lockInfo.border), lockInfo);
 
   const soldInfo = await page.evaluate(() => {
     const D = __STARFALL__;
@@ -737,7 +737,7 @@ try {
     const second = { n: box.children.length, text: last().textContent };
     return { idx, first, second, disabled: document.querySelector(`[data-buy="${idx}"]`).disabled };
   });
-  check('余额不足提示“请上转转”且为红色', poorInfo.first.text === '余额不足，请上转转' && poorInfo.first.show && poorInfo.first.bad && /255, 123, 139/.test(poorInfo.first.color) && poorInfo.disabled === false, poorInfo);
+  check('余额不足提示“请上转转”且为红色', poorInfo.first.text === '余额不足，请上转转' && poorInfo.first.show && poorInfo.first.bad && /213, 167, 177/.test(poorInfo.first.color) && poorInfo.disabled === false, poorInfo);
   check('连点余额不足会叠加成多条', poorInfo.second.n === poorInfo.first.n + 1, poorInfo);
 
   const stats = await page.evaluate(() => {
@@ -750,10 +750,10 @@ try {
     }));
     return { rows, luck: rows.find((r) => r.t.startsWith('幸运')), hp: rows.find((r) => r.t.startsWith('最大生命')), regen: rows.find((r) => r.t.startsWith('每秒恢复')), taken: rows.find((r) => r.t.startsWith('承受伤害')) };
   });
-  check('最大生命只显示单个数值并带每秒恢复', !!stats.hp && !/\d\s*\/\s*\d/.test(stats.hp.t) && /\+1\.2\/秒恢复/.test(stats.hp.t) && stats.hp.c === 'rgb(255, 77, 94)', stats.hp);
+  check('最大生命只显示单个数值并带每秒恢复', !!stats.hp && !/\d\s*\/\s*\d/.test(stats.hp.t) && /\+1\.2\/秒恢复/.test(stats.hp.t) && stats.hp.c === 'rgb(232, 80, 107)', stats.hp);
   check('每秒恢复不再单列一行', !stats.regen, stats.regen);
   check('承受伤害归入输出组', !!stats.taken && stats.taken.g === '输出', stats.taken);
-  check('幸运按百分比显示并封顶金色', !!stats.luck && /75%/.test(stats.luck.t) && /已达上限/.test(stats.luck.t) && stats.luck.c === 'rgb(255, 209, 102)', stats.luck);
+  check('幸运按百分比显示并封顶金色', !!stats.luck && /75%/.test(stats.luck.t) && /已达上限/.test(stats.luck.t) && stats.luck.c === 'rgb(228, 190, 130)', stats.luck);
 
   const shopFilter = await page.evaluate(() => {
     const D = __STARFALL__;
@@ -813,7 +813,7 @@ try {
     return out;
   });
   check('传说扫光提速到 1.6s', rarity.dur === '1.6s' && rarity.name === 'rrsweep', rarity.dur);
-  check('传说金边明显强于史诗紫边', /40px 2px/.test(rarity.leg) && /1\.5px/.test(rarity.leg) && !/40px 2px/.test(rarity.epic), { leg: rarity.leg, epic: rarity.epic });
+  check('传说金边明显强于史诗紫边', /46px 3px/.test(rarity.leg) && /1\.5px/.test(rarity.leg) && !/46px 3px/.test(rarity.epic), { leg: rarity.leg, epic: rarity.epic });
 
   // ---------- 1.2.3 排序、提示、HUD ----------
   await page.bringToFront();
@@ -851,8 +851,8 @@ try {
       hpw: Math.round(r(hp).width), xpw: Math.round(r(xp).width), hpH: Math.round(r(hp).height), xpH: Math.round(r(xp).height), hpBottom: Math.round(r(hp).bottom), xpTop: Math.round(r(xp).top), xpBottom: Math.round(r(xp).bottom),
       fill: getComputedStyle(document.querySelector('#hpFill')).backgroundImage, xf: getComputedStyle(document.querySelector('#xpFill')).backgroundImage,
       chips: chips.map((c) => c.textContent.replace(/\s+/g, '')),
-      chipTop: Math.round(chips[0].getBoundingClientRect().top), chipLeft: Math.round(chips[0].getBoundingClientRect().left), hpLeft: Math.round(r(hp).left), pbBottom: Math.round(pb.bottom), pbRight: Math.round(pb.right),
-      arenaTop: Math.round(44 + Math.max(0, ((innerHeight - 44) - 900 * Math.min(innerWidth / 1600, (innerHeight - 44) / 900)) / 2)),
+      chipTop: Math.round(chips[0].getBoundingClientRect().top), chipLeft: Math.round(chips[0].getBoundingClientRect().left), hpLeft: Math.round(r(hp).left), pbBottom: Math.round(pb.bottom), pbRight: Math.round(pb.right), lvBottom: Math.round(r(document.querySelector('#levelText')).bottom),
+      arenaTop: Math.round(68 + Math.max(0, ((innerHeight - 68) - 900 * Math.min(innerWidth / 1600, (innerHeight - 68) / 900)) / 2)),
       clockCx: Math.round((clock.left + clock.right) / 2), vw: innerWidth, clockTop: Math.round(clock.top),
       gear: !!document.querySelector('#pauseBtn use[href="#ic-gear"]'), impact: !document.querySelector('#hud [href="#ic-pause"]'),
       lvWeight: getComputedStyle(document.querySelector('#levelText')).fontWeight, lvSize: getComputedStyle(document.querySelector('#levelText')).fontSize,
@@ -861,9 +861,9 @@ try {
     };
   });
   check('血条与经验条等长且血条在上', hudInfo.hpw === hudInfo.xpw && hudInfo.hpw > 200 && hudInfo.hpBottom <= hudInfo.xpTop + 1, hudInfo);
-  check('血条改红色、经验条亮蓝', /255, 47, 74/.test(hudInfo.fill) && /10, 99, 255/.test(hudInfo.xf), { fill: hudInfo.fill, xf: hudInfo.xf });
+  check('血条改红色、经验条亮蓝', /224, 56, 79/.test(hudInfo.fill) && /29, 100, 200/.test(hudInfo.xf), { fill: hudInfo.fill, xf: hudInfo.xf });
   check('血条更矮、经验条比血条更细', hudInfo.hpH <= 12 && hudInfo.xpH <= 8 && hudInfo.xpH < hudInfo.hpH, { hpH: hudInfo.hpH, xpH: hudInfo.xpH });
-  check('芯片在左侧、排在经验条下方', hudInfo.chipLeft <= hudInfo.hpLeft + 2 && hudInfo.chipTop >= hudInfo.xpBottom, hudInfo);
+  check('芯片在左侧、竖排在等级数字下方', hudInfo.chipLeft <= hudInfo.hpLeft + 2 && hudInfo.chipTop >= hudInfo.lvBottom - 1, hudInfo);
   check('血条与经验条落在顶部留白里', hudInfo.xpBottom <= hudInfo.arenaTop, hudInfo);
   check('等级数字高亮放大', hudInfo.lvWeight === '900' && parseFloat(hudInfo.lvSize) >= 14, { w: hudInfo.lvWeight, s: hudInfo.lvSize });
   check('左上角三格：波次、星屑、护盾（无护盾时隐藏）', hudInfo.chips.length === 3 && /波次/.test(hudInfo.chips[0]) && /星屑/.test(hudInfo.chips[1]) && /护盾/.test(hudInfo.chips[2]) && hudInfo.shieldHidden && !hudInfo.hasKill && !hudInfo.hasObj, hudInfo);
