@@ -52,6 +52,9 @@ try {
   check('全屏按钮点击后变“退出全屏”', hasSrc('function syncFullBtn()') && hasSrc("addEventListener('fullscreenchange',syncFullBtn)") && hasSrc('退出全屏'));
   check('设置里有“退出本局”回到主菜单', hasSrc('id="quitRunBtn"') && hasSrc("askConfirm('退出本局'"));
   check('等级提升时右上角齿轮可点', hasSrc('#hud.raised{z-index:35}') && hasSrc("toggle('raised',state==='levelup')"));
+  check('刷新费与商品价格同一套金/灰着色', hasSrc('`刷新 <span class="price${canPay?\'\':\' poor\'}">✦ ${cost}</span>`'));
+  check('刷新余额不足走同样的红字提示', hasSrc("if(G.p.coins<cost){const rb=$('#rerollBtn')") && hasSrc("return toast('余额不足，请上转转',true)}"));
+  check('按钮与提示条已上玻璃材质', hasSrc('backdrop-filter:blur(10px) saturate(1.35)') && hasSrc('#toast .tmsg{background:rgba(23,26,29,.82)') && hasSrc('inset 0 1px 0 rgba(245,245,243,.2)'));
 
   // ---------- 桌面主流程 ----------
   const page = await browser.newPage({ width: 1280, height: 720 });
@@ -370,6 +373,17 @@ try {
     check('首次刷新 3', /3/.test(txt()), txt());
     D.reroll(); await sleep(20);
     check('第二次刷新 4 而不是 5', /4/.test(txt()), txt());
+    const priceOf = () => document.querySelector('#rerollBtn .price');
+    const priceColor = () => { const e = priceOf(); return e ? getComputedStyle(e).color : ''; };
+    check('买得起时刷新费是商品同款金色', priceOf() && !priceOf().classList.contains('poor') && priceColor() === 'rgb(228, 190, 130)', { c: priceColor(), t: txt() });
+    D.coins(1 - G.p.coins); await sleep(120);
+    check('买不起时刷新费与买不起商品同为灰色', !!priceOf()?.classList.contains('poor') && priceColor() === 'rgb(139, 135, 128)' && !document.querySelector('#rerollBtn').disabled, { c: priceColor(), t: txt(), dis: document.querySelector('#rerollBtn').disabled });
+    const coinsBefore = G.p.coins, offersBefore = G.shop.offers.map((o) => o && o.ref.id).join('|');
+    document.querySelector('#rerollBtn').click(); await sleep(90);
+    const tnode = [...document.querySelectorAll('#toast .tmsg')].pop();
+    check('余额不足点刷新弹出红字“余额不足，请上转转”且不扣费', !!tnode && tnode.textContent === '余额不足，请上转转' && tnode.classList.contains('bad') && G.p.coins === coinsBefore && G.shop.offers.map((o) => o && o.ref.id).join('|') === offersBefore, { t: tnode && tnode.textContent, coins: G.p.coins });
+    D.coins(900 - G.p.coins); await sleep(120);
+    check('余额恢复后刷新费变回金色', priceOf() && !priceOf().classList.contains('poor') && priceColor() === 'rgb(228, 190, 130)', { c: priceColor() });
     G.p.damagePct = .25; G.p.speedPct = -.12; G.p.damageTaken = .1; D.coins(0); await sleep(20);
     const row = (n) => [...document.querySelectorAll('#shop .statpanel .statrow')].find((r) => r.querySelector('span').textContent === n);
     const col = (n) => { const b = row(n)?.querySelector('b'); return b ? getComputedStyle(b).color : ''; };
