@@ -46,6 +46,12 @@ try {
   check('升级弹窗去掉绿框', /#gainPop \.gaincard\{[^}]*border:1px solid rgba\(127,166,192,\.42\)/.test(indexHtml) && !/#gainPop \.gaincard\{[^}]*4ee0a8/i.test(indexHtml));
   check('远程怪弹点无白圈、尺寸未放大', /ctx\.shadowColor='#e0243f'/.test(indexHtml) && !/#ff5c78|#ff0a2e/.test(indexHtml));
   check('战斗区从顶部留白之下开始', /HUD_TOP=68/.test(indexHtml) && /view\.oy=top\+/.test(indexHtml));
+  const hasSrc = (s) => indexHtml.includes(s);
+  check('左侧芯片放大到 11px 并配 12px 图标', hasSrc('font-size:11px;line-height:1.18') && hasSrc('#hud .hudchips .chip svg{width:12px;height:12px') && hasSrc('#hud .hudchips .chip b{color:#f5f5f3;font-size:12px}'));
+  check('稀有度提亮且等级越高越亮', hasSrc('.r1{color:#4fb0ec}') && hasSrc('.r2{color:#bb90f8}') && hasSrc('.r3{color:#ffcf66}'));
+  check('全屏按钮点击后变“退出全屏”', hasSrc('function syncFullBtn()') && hasSrc("addEventListener('fullscreenchange',syncFullBtn)") && hasSrc('退出全屏'));
+  check('设置里有“退出本局”回到主菜单', hasSrc('id="quitRunBtn"') && hasSrc("askConfirm('退出本局'"));
+  check('等级提升时右上角齿轮可点', hasSrc('#hud.raised{z-index:35}') && hasSrc("toggle('raised',state==='levelup')"));
 
   // ---------- 桌面主流程 ----------
   const page = await browser.newPage({ width: 1280, height: 720 });
@@ -87,6 +93,7 @@ try {
     const check = (name, ok, detail) => out.push({ name, ok: !!ok, detail });
     const snap = () => D.snapshot(), G = D.raw;
     const settle = () => sleep(120);
+    const until = async (fn, ms = 1500) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (fn()) return true; await sleep(40); } return false; };
     async function levels() {
       for (let i = 0; i < 100 && snap().state === 'levelup'; i++) { D.choose(0); await sleep(5); if (D.gainOpen()) D.gainClose(); await sleep(5); }
     }
@@ -182,7 +189,7 @@ try {
     for (let wave = 4; wave <= 9; wave++) {
       D.next(); await settle();
       check('第 ' + wave + ' 波开始', snap().state === 'playing' && snap().wave === wave);
-      D.skipWave(); await settle(); await levels();
+      D.skipWave(); await until(() => snap().state === 'shop'); await levels();
       check('第 ' + wave + ' 波商店', snap().state === 'shop' && snap().wave === wave, snap().state);
     }
     D.next(); await sleep(180);
@@ -190,7 +197,7 @@ try {
     D.killAll(); await settle(); await levels();
     check('第 10 波结束进商店', snap().state === 'shop' && snap().wave === 10, snap());
     for (let wave = 11; wave <= 19; wave++) {
-      D.next(); await settle(); D.skipWave(); await settle(); await levels();
+      D.next(); await settle(); D.skipWave(); await until(() => snap().state === 'shop'); await levels();
       if (snap().state !== 'shop' || snap().wave !== wave) { check('第 ' + wave + ' 波循环', false, snap()); break; }
     }
     D.next(); await sleep(180);
@@ -461,7 +468,8 @@ try {
   check('重开页面沿用固定位置', stkRestored.mode === 'fixed' && stkRestored.pos && Math.abs(stkRestored.pos.x - 300) < 3 && Math.abs(stkRestored.pos.y - 260) < 3, stkRestored);
   await stk.setViewport({ width: 800, height: 450 });
   await sleep(200);
-  const stkScaled = await stk.evaluate(() => __STARFALL__.stickState());
+  let stkScaled = await stk.evaluate(() => __STARFALL__.stickState());
+  for (let i = 0; i < 25 && !(stkScaled.pos && Math.abs(stkScaled.pos.x - 300 * 800 / 1280) < 10); i++) { await sleep(80); stkScaled = await stk.evaluate(() => __STARFALL__.stickState()); }
   check('窗口缩放后位置按比例跟随', stkScaled.pos && Math.abs(stkScaled.pos.x - 300 * 800 / 1280) < 10 && Math.abs(stkScaled.pos.y - 260 * 450 / 720) < 10, stkScaled);
   const stkReset = await stk.evaluate(async () => {
     const D = window.__STARFALL__;
@@ -662,7 +670,7 @@ try {
   await offline.goto(pathToFileURL(path.join(ROOT, 'index.html')).href + '?debug=1&seed=9');
   check('file:// 下暴露游戏', (await offline.evaluate(() => typeof window.__STARFALL__)) === 'object');
   await offline.evaluate(() => { __STARFALL__.start(); __STARFALL__.god(true); });
-  await sleep(250);
+  for (let i = 0; i < 20; i++) { if (await offline.evaluate(() => __STARFALL__.snapshot().time > 0)) break; await sleep(80); }
   check('file:// 下可以正常游玩', await offline.evaluate(() => __STARFALL__.snapshot().state === 'playing' && __STARFALL__.snapshot().time > 0));
   await offline.close();
 
@@ -710,7 +718,7 @@ try {
     const s = getComputedStyle(btn);
     return { on: btn.classList.contains('on'), shadow: s.boxShadow, bg: s.backgroundColor, border: getComputedStyle(card).borderTopColor };
   });
-  check('锁定只高亮锁图标，卡片不加绿框', lockInfo.on && /143, 168, 155/.test(lockInfo.shadow) && /143, 168, 155/.test(lockInfo.bg) && !/143, 168, 155/.test(lockInfo.border), lockInfo);
+  check('锁定只高亮锁图标，卡片不加绿框', lockInfo.on && /62, 207, 160/.test(lockInfo.shadow) && /62, 207, 160/.test(lockInfo.bg) && !/62, 207, 160/.test(lockInfo.border), lockInfo);
 
   const soldInfo = await page.evaluate(() => {
     const D = __STARFALL__;
@@ -813,7 +821,7 @@ try {
     return out;
   });
   check('传说扫光提速到 1.6s', rarity.dur === '1.6s' && rarity.name === 'rrsweep', rarity.dur);
-  check('传说金边明显强于史诗紫边', /46px 3px/.test(rarity.leg) && /1\.5px/.test(rarity.leg) && !/46px 3px/.test(rarity.epic), { leg: rarity.leg, epic: rarity.epic });
+  check('传说金边明显强于史诗紫边', /52px 4px/.test(rarity.leg) && /1\.5px/.test(rarity.leg) && !/52px 4px/.test(rarity.epic), { leg: rarity.leg, epic: rarity.epic });
 
   // ---------- 1.2.3 排序、提示、HUD ----------
   await page.bringToFront();
