@@ -41,6 +41,11 @@ try {
   } catch (e) {
     check('样式块花括号配平', false, String(e.stdout || e.message).slice(0, 200));
   }
+  check('已购卡片更淡、锁图标同步变灰', /\.shopitem\.sold h3[^{]*\{opacity:\.26;filter:grayscale\(1\) brightness\(\.78\)\}/.test(indexHtml) && /\.shopitem\.sold \.lockbtn\{opacity:\.22/.test(indexHtml));
+  check('买不起的价格变灰', /\.price\.poor\{color:#8394ab/.test(indexHtml) && /cost>G\.p\.coins\?' poor'/.test(indexHtml));
+  check('升级弹窗去掉绿框', /#gainPop \.gaincard\{[^}]*border:1px solid rgba\(126,160,205,\.42\)/.test(indexHtml) && !/#gainPop \.gaincard\{[^}]*4ee0a8/i.test(indexHtml));
+  check('远程怪弹点无白圈、尺寸未放大', /ctx\.shadowColor='#ff0a2e'/.test(indexHtml) && !/#ff5c78/.test(indexHtml));
+  check('战斗区从顶部留白之下开始', /HUD_TOP=44/.test(indexHtml) && /view\.oy=top\+/.test(indexHtml));
 
   // ---------- 桌面主流程 ----------
   const page = await browser.newPage({ width: 1280, height: 720 });
@@ -305,12 +310,12 @@ try {
     D.gotoWave(1); await sleep(80); D.skipWave(); await sleep(240); await levels();
     const rows = document.querySelectorAll('#shop .statpanel .statrow').length;
     const txt = document.querySelector('#shop .statpanel .statlist').textContent;
-    check('商店左侧列出全部属性', rows === 24 && /生命/.test(txt) && /暴击率/.test(txt) && /处决阈值/.test(txt) && /首领伤害/.test(txt) && /移动速度/.test(txt) && !/移速加成|等级|击杀|范围 \/ 爆炸/.test(txt), { rows });
+    check('商店左侧列出全部属性', rows === 23 && /生命/.test(txt) && /暴击率/.test(txt) && /处决阈值/.test(txt) && /首领伤害/.test(txt) && /移动速度/.test(txt) && !/移速加成|等级|击杀|范围 \/ 爆炸|每秒恢复/.test(txt), { rows });
     D.next(); await sleep(700); // 离场过渡 280ms，等它走完再看计算样式
     check('战斗中不显示属性面板', getComputedStyle(document.querySelector('#shop')).visibility === 'hidden' && getComputedStyle(document.querySelector('#paused')).visibility === 'hidden');
     D.pause(); await sleep(100);
     const prow = document.querySelectorAll('#paused .statpanel .statrow').length;
-    check('暂停左侧列出属性', prow === 24 && getComputedStyle(document.querySelector('#paused')).display !== 'none', { prow });
+    check('暂停左侧列出属性', prow === 23 && getComputedStyle(document.querySelector('#paused')).display !== 'none', { prow });
     D.resume(); await sleep(80);
     check('战斗界面没有武器条', !document.querySelector('#weapons'));
 
@@ -361,8 +366,10 @@ try {
     G.p.damagePct = .25; G.p.speedPct = -.12; G.p.damageTaken = .1; D.coins(0); await sleep(20);
     const row = (n) => [...document.querySelectorAll('#shop .statpanel .statrow')].find((r) => r.querySelector('span').textContent === n);
     const col = (n) => { const b = row(n)?.querySelector('b'); return b ? getComputedStyle(b).color : ''; };
-    check('正数属性显示红色', row('伤害')?.querySelector('b').classList.contains('pos') && col('伤害') === 'rgb(255, 127, 141)', { cls: row('伤害')?.querySelector('b').className, c: col('伤害') });
-    check('负数属性显示绿色', row('移动速度')?.querySelector('b').classList.contains('neg') && col('移动速度') === 'rgb(79, 224, 166)', { c: col('移动速度') });
+    check('正数属性显示红色', row('伤害')?.querySelector('b').classList.contains('pos') && col('伤害') === 'rgb(255, 77, 94)', { cls: row('伤害')?.querySelector('b').className, c: col('伤害') });
+    check('移动速度数值为正也显示红色', row('移动速度')?.querySelector('b').classList.contains('pos') && col('移动速度') === 'rgb(255, 77, 94)', { c: col('移动速度'), t: row('移动速度')?.textContent });
+    G.p.damagePct = -.25; D.coins(0); await sleep(120);
+    check('负数属性显示绿色', row('伤害')?.querySelector('b').classList.contains('neg') && col('伤害') === 'rgb(79, 224, 166)', { c: col('伤害'), t: row('伤害')?.textContent });
     check('移速合并成一行', !row('移速加成') && /^\d+/.test(row('移动速度')?.textContent.replace('移动速度', '') || ''));
     G.p.damagePct = 0; G.p.speedPct = 0; G.p.damageTaken = 0;
     G.p.weapons = ['pulse', 'smg', 'shotgun', 'rail'].map((id) => ({ id, tier: 0, cooldown: 0, angle: 0 }));
@@ -429,7 +436,7 @@ try {
     panel.querySelector('.statghead[data-gtoggle="输出"]').click();
     await sleep(30);
     check('点组头展开输出组', openGroups().includes('输出') && visibleRows() > before, { before, after: visibleRows(), open: openGroups() });
-    check('折叠只是隐藏，DOM 仍保留 25 行', panel.querySelectorAll('.statrow').length === 24, panel.querySelectorAll('.statrow').length);
+    check('折叠只是隐藏，DOM 仍保留 23 行', panel.querySelectorAll('.statrow').length === 23, panel.querySelectorAll('.statrow').length);
     panel.querySelector('.statghead[data-gtoggle="输出"]').click();
     await sleep(30);
     check('再点一次收起输出组', !openGroups().includes('输出') && visibleRows() === before, openGroups());
@@ -741,9 +748,10 @@ try {
     const rows = [...document.querySelectorAll('#shop .statpanel .statrow')].map((r) => ({
       t: r.textContent.trim(), c: getComputedStyle(r.querySelector('b')).color, g: r.closest('.statgroup').dataset.group,
     }));
-    return { rows, luck: rows.find((r) => r.t.startsWith('幸运')), regen: rows.find((r) => r.t.startsWith('每秒恢复')), taken: rows.find((r) => r.t.startsWith('承受伤害')) };
+    return { rows, luck: rows.find((r) => r.t.startsWith('幸运')), hp: rows.find((r) => r.t.startsWith('最大生命')), regen: rows.find((r) => r.t.startsWith('每秒恢复')), taken: rows.find((r) => r.t.startsWith('承受伤害')) };
   });
-  check('属性面板补上每秒恢复并标红', !!stats.regen && /\+1\.2/.test(stats.regen.t) && stats.regen.c === 'rgb(255, 127, 141)', stats.regen);
+  check('最大生命只显示单个数值并带每秒恢复', !!stats.hp && !/\d\s*\/\s*\d/.test(stats.hp.t) && /\+1\.2\/秒恢复/.test(stats.hp.t) && stats.hp.c === 'rgb(255, 77, 94)', stats.hp);
+  check('每秒恢复不再单列一行', !stats.regen, stats.regen);
   check('承受伤害归入输出组', !!stats.taken && stats.taken.g === '输出', stats.taken);
   check('幸运按百分比显示并封顶金色', !!stats.luck && /75%/.test(stats.luck.t) && /已达上限/.test(stats.luck.t) && stats.luck.c === 'rgb(255, 209, 102)', stats.luck);
 
@@ -765,16 +773,23 @@ try {
     D.mods({ crit: 1, dodge: .6, luck: 40, execute: .3 });
     D.next();
     await new Promise((r) => setTimeout(r, 320));
+    /* 封顶前摇出来的那一手是合法的（选项在封顶时就已生成），先消费掉再看后续重摇 */
+    D.xp(99999);
+    await new Promise((r) => setTimeout(r, 80));
+    D.choose(0);
+    await new Promise((r) => setTimeout(r, 60));
     const banned = ['幸运信号', '相位闪避', '弱点扫描', '终结演算'];
-    const seen = [];
+    const seen = [], hits = [];
     for (let i = 0; i < 22; i++) {
       D.xp(99999);
       await new Promise((r) => setTimeout(r, 60));
-      [...document.querySelectorAll('#upgradeCards .choice h3')].forEach((h) => seen.push(h.textContent.trim()));
+      const nm = [...document.querySelectorAll('#upgradeCards .choice h3')].map((h) => h.textContent.trim());
+      seen.push(...nm);
+      if (nm.some((t) => banned.some((b) => t.includes(b)))) hits.push({ i, crit: D.raw.p ? +D.raw.p.crit.toFixed(3) : null, luck: D.raw.p ? +D.raw.p.luck.toFixed(1) : null, st: D.raw.state, nm });
       D.choose(0);
       await new Promise((r) => setTimeout(r, 25));
     }
-    return { bad: seen.filter((t) => banned.some((b) => t.includes(b))), n: seen.length };
+    return { bad: seen.filter((t) => banned.some((b) => t.includes(b))), n: seen.length, hits };
   });
   check('属性满值后升级不再出现该属性选项', capped.bad.length === 0 && capped.n > 20, capped);
 
@@ -836,19 +851,26 @@ try {
       hpw: Math.round(r(hp).width), xpw: Math.round(r(xp).width), hpH: Math.round(r(hp).height), xpH: Math.round(r(xp).height), hpBottom: Math.round(r(hp).bottom), xpTop: Math.round(r(xp).top), xpBottom: Math.round(r(xp).bottom),
       fill: getComputedStyle(document.querySelector('#hpFill')).backgroundImage, xf: getComputedStyle(document.querySelector('#xpFill')).backgroundImage,
       chips: chips.map((c) => c.textContent.replace(/\s+/g, '')),
-      chipTop: Math.round(chips[0].getBoundingClientRect().top), pbBottom: Math.round(pb.bottom), pbRight: Math.round(pb.right),
+      chipTop: Math.round(chips[0].getBoundingClientRect().top), chipLeft: Math.round(chips[0].getBoundingClientRect().left), hpLeft: Math.round(r(hp).left), pbBottom: Math.round(pb.bottom), pbRight: Math.round(pb.right),
+      arenaTop: Math.round(44 + Math.max(0, ((innerHeight - 44) - 900 * Math.min(innerWidth / 1600, (innerHeight - 44) / 900)) / 2)),
       clockCx: Math.round((clock.left + clock.right) / 2), vw: innerWidth, clockTop: Math.round(clock.top),
       gear: !!document.querySelector('#pauseBtn use[href="#ic-gear"]'), impact: !document.querySelector('#hud [href="#ic-pause"]'),
       lvWeight: getComputedStyle(document.querySelector('#levelText')).fontWeight, lvSize: getComputedStyle(document.querySelector('#levelText')).fontSize,
       hasKill: !!document.querySelector('#killText'), hasObj: !!document.querySelector('#waveObj'),
+      shieldHidden: document.querySelector('#chipShield') ? document.querySelector('#chipShield').hidden : null,
     };
   });
   check('血条与经验条等长且血条在上', hudInfo.hpw === hudInfo.xpw && hudInfo.hpw > 200 && hudInfo.hpBottom <= hudInfo.xpTop + 1, hudInfo);
-  check('血条改红色、经验条亮蓝', /255, 47, 74/.test(hudInfo.fill) && /15, 125, 255/.test(hudInfo.xf), { fill: hudInfo.fill, xf: hudInfo.xf });
-  check('血条压矮、经验条加高', hudInfo.hpH <= 12 && hudInfo.xpH >= 12 && hudInfo.xpH > hudInfo.hpH, { hpH: hudInfo.hpH, xpH: hudInfo.xpH });
+  check('血条改红色、经验条亮蓝', /255, 47, 74/.test(hudInfo.fill) && /10, 99, 255/.test(hudInfo.xf), { fill: hudInfo.fill, xf: hudInfo.xf });
+  check('血条更矮、经验条比血条更细', hudInfo.hpH <= 12 && hudInfo.xpH <= 8 && hudInfo.xpH < hudInfo.hpH, { hpH: hudInfo.hpH, xpH: hudInfo.xpH });
+  check('芯片在左侧、排在经验条下方', hudInfo.chipLeft <= hudInfo.hpLeft + 2 && hudInfo.chipTop >= hudInfo.xpBottom, hudInfo);
+  check('血条与经验条落在顶部留白里', hudInfo.xpBottom <= hudInfo.arenaTop, hudInfo);
   check('等级数字高亮放大', hudInfo.lvWeight === '900' && parseFloat(hudInfo.lvSize) >= 14, { w: hudInfo.lvWeight, s: hudInfo.lvSize });
-  check('右侧只剩波次与星屑两格并竖排在按钮下方', hudInfo.chips.length === 2 && /波次/.test(hudInfo.chips[0]) && /星屑/.test(hudInfo.chips[1]) && hudInfo.chipTop >= hudInfo.pbBottom - 2 && !hudInfo.hasKill && !hudInfo.hasObj, hudInfo);
+  check('左上角三格：波次、星屑、护盾（无护盾时隐藏）', hudInfo.chips.length === 3 && /波次/.test(hudInfo.chips[0]) && /星屑/.test(hudInfo.chips[1]) && /护盾/.test(hudInfo.chips[2]) && hudInfo.shieldHidden && !hudInfo.hasKill && !hudInfo.hasObj, hudInfo);
   check('倒计时移到顶部中间、在经验条下方', Math.abs(hudInfo.clockCx - hudInfo.vw / 2) <= 4 && hudInfo.clockTop >= hudInfo.xpBottom, hudInfo);
+  await page.evaluate(() => { const D = __STARFALL__; D.mods({ shield: 30 }); D.raw.p.shield = 18; D.step(1); }); await sleep(160);
+  const shieldChip = await page.evaluate(() => { const c = document.querySelector('#chipShield'); return { hidden: c.hidden, text: document.querySelector('#shieldText').textContent }; });
+  check('有护盾时芯片亮起并显示数值', shieldChip.hidden === false && shieldChip.text === '18', shieldChip);
   check('右上角按钮换成齿轮', hudInfo.gear && hudInfo.impact, { gear: hudInfo.gear, impact: hudInfo.impact });
 
   const gearEntry = await page.evaluate(async () => {
