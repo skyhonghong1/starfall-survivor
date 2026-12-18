@@ -25,7 +25,7 @@ const scenes = {
     await p.evaluate(() => { const D = window.__STARFALL__; D.start('voyager', 'normal'); D.god(); D.step(60); D.pause(); });
   },
   result: async (p) => {
-    await p.evaluate(() => { const D = window.__STARFALL__; D.start('voyager', 'normal'); D.step(30); D.hurt(99999); });
+    await p.evaluate(() => { const D = window.__STARFALL__; D.start('voyager', 'normal'); D.step(150); D.hurt(99999); D.step(2); });
   },
   confirm: async (p) => {
     await p.evaluate(() => { const D = window.__STARFALL__; D.start('voyager', 'normal'); D.coins(200); D.skipWave(); D.step(3); D.buy(0); });
