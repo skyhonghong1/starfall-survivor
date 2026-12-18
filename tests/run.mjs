@@ -301,8 +301,8 @@ try {
     const rows = document.querySelectorAll('#shop .statpanel .statrow').length;
     const txt = document.querySelector('#shop .statpanel .statlist').textContent;
     check('商店左侧列出全部属性', rows === 24 && /生命/.test(txt) && /暴击率/.test(txt) && /处决阈值/.test(txt) && /首领伤害/.test(txt) && /移动速度/.test(txt) && !/移速加成|等级|击杀/.test(txt), { rows });
-    D.next(); await sleep(160);
-    check('战斗中不显示属性面板', getComputedStyle(document.querySelector('#shop')).display === 'none' && getComputedStyle(document.querySelector('#paused')).display === 'none');
+    D.next(); await sleep(420); // 离场过渡 280ms，等它走完再看计算样式
+    check('战斗中不显示属性面板', getComputedStyle(document.querySelector('#shop')).visibility === 'hidden' && getComputedStyle(document.querySelector('#paused')).visibility === 'hidden');
     D.pause(); await sleep(100);
     const prow = document.querySelectorAll('#paused .statpanel .statrow').length;
     check('暂停左侧列出属性', prow === 24 && getComputedStyle(document.querySelector('#paused')).display !== 'none', { prow });
@@ -474,6 +474,7 @@ try {
   padPage.onError((e) => errors.push('pad: ' + e.message));
   padPage.onConsole((m) => { if (m.type === 'error' && !m.text.includes('favicon')) errors.push('pad console: ' + m.text); });
   await padPage.goto(`${site}/?debug=1&seed=13`);
+  await padPage.bringToFront(); // 手柄靠 rAF 里每帧的 padTick 清按下沿，页面被后台节流会漏掉松手
   const padFlow = await padPage.evaluate(async () => {
     const D = window.__STARFALL__, G = D.raw, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const out = [], check = (name, ok, detail) => out.push({ name, ok: !!ok, detail });
@@ -524,6 +525,7 @@ try {
   });
   results.push(...padFlow);
   await padPage.close();
+  await page.bringToFront();
 
   await page.evaluate(async () => { const D = window.__STARFALL__; D.start('lucky', 'normal'); D.god(true); D.skipWave(); await new Promise((r) => setTimeout(r, 150)); D.coins(500); });
   await page.screenshot(path.join(ART, 'shot-shop.png'));
