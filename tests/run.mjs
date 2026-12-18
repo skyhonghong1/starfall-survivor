@@ -477,6 +477,8 @@ try {
   await padPage.bringToFront(); // 手柄靠 rAF 里每帧的 padTick 清按下沿，页面被后台节流会漏掉松手
   const padFlow = await padPage.evaluate(async () => {
     const D = window.__STARFALL__, G = D.raw, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    // 手柄按下沿由主循环里的 padTick 清除，所以“松手后”必须真的等到至少一帧跑过
+    const frame = () => new Promise((r) => requestAnimationFrame(() => r()));
     const out = [], check = (name, ok, detail) => out.push({ name, ok: !!ok, detail });
     const mkPad = () => ({ id: 'fake-pad', index: 0, connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })) });
     const padState = { list: [] };
@@ -499,16 +501,16 @@ try {
     // Start 暂停 / 继续
     padState.list[0].buttons[9].pressed = true;
     D.padTick();
-    await sleep(60);
+    await frame();
     const pausedNow = G.state;
     padState.list[0].buttons[9].pressed = false;
-    await sleep(60);
+    await frame(); await frame();
     padState.list[0].buttons[9].pressed = true;
     D.padTick();
-    await sleep(60);
+    await frame();
     const resumedNow = G.state;
     padState.list[0].buttons[9].pressed = false;
-    await sleep(60);
+    await frame();
     check('手柄 Start 能暂停并继续', pausedNow === 'paused' && resumedNow === 'playing', { pausedNow, resumedNow });
     // 十字键右
     padState.list[0].buttons[15] = { pressed: true, value: 1 };
@@ -650,6 +652,39 @@ try {
   await sleep(250);
   check('file:// 下可以正常游玩', await offline.evaluate(() => __STARFALL__.snapshot().state === 'playing' && __STARFALL__.snapshot().time > 0));
   await offline.close();
+
+  // ---------- 视觉与音频（1.2.0） ----------
+  await page.bringToFront();
+  await page.evaluate(() => { const D = __STARFALL__; D.start('voyager', 'normal'); D.god(true); });
+  await sleep(900);
+  const au = await page.evaluate(() => __STARFALL__.audio());
+  check('音频上下文已建立并播放音乐', au.ctx === true && au.mus > 0.2 && au.step > 0, au);
+  check('音效与音乐走各自音量', Math.abs(au.sfx - au.settings.volume) < 0.01 && Math.abs(au.mus - au.settings.music) < 0.02, au);
+  await page.evaluate(() => __STARFALL__.pause());
+  await sleep(700);
+  const auPaused = await page.evaluate(() => __STARFALL__.audio());
+  check('暂停时音乐淡出', auPaused.fade === 0 && auPaused.mus < 0.05, auPaused);
+  await page.evaluate(() => __STARFALL__.resume());
+  await sleep(700);
+  const auResumed = await page.evaluate(() => __STARFALL__.audio());
+  check('继续后音乐淡回', auResumed.fade === 1 && auResumed.mus > 0.2, auResumed);
+  check('振荡器数量有上限', auResumed.osc <= 36, auResumed.osc);
+  const visual = await page.evaluate(() => {
+    const hud = document.querySelector('#hud');
+    const icons = document.querySelectorAll('#icons symbol').length;
+    const glass = getComputedStyle(document.querySelector('#shop .panel'));
+    const slots = document.querySelectorAll('#wslots');
+    return { icons, hudHasXp: !!document.querySelector('#hud .xpbar'), hudHasSlots: slots.length === 1,
+      blur: glass.backdropFilter || glass.webkitBackdropFilter, heroTint: __STARFALL__.snapshot().state };
+  });
+  check('内联 SVG 图标齐备', visual.icons >= 20, visual.icons);
+  check('战斗 HUD 使用新结构', visual.hudHasXp && visual.hudHasSlots, visual);
+  check('玻璃面板启用了模糊', /blur/.test(visual.blur || ''), visual.blur);
+  await page.evaluate(() => { document.body.dataset.fx = 'low'; });
+  await sleep(120);
+  const fxLow = await page.evaluate(() => { const p = document.querySelector('#shop .panel'); const s = getComputedStyle(p); return { blur: s.backdropFilter || s.webkitBackdropFilter, bg: s.backgroundColor }; });
+  check('低特效下关闭玻璃模糊', !/blur/.test(fxLow.blur || ''), fxLow);
+  await page.evaluate(() => { document.body.dataset.fx = 'high'; });
 
   // ---------- 密集波压力 ----------
   await page.bringToFront();

@@ -41,7 +41,14 @@ for (const [name, open] of Object.entries(SCENES)) {
         const cs = getComputedStyle(node);
         const stops = cs.backgroundImage && cs.backgroundImage !== 'none' ? cs.backgroundImage.match(/rgba?\([^)]+\)/g) : null;
         if (stops && stops.length) {
-          const cols = stops.map(parse).filter((c) => c && c.a > 0.2);
+          // 渐变色标本身可能是低透明度的“提亮层”，要和该节点的底色合成后再算，否则会把
+          // 半透明青色描边误当成纯青色底，得出 1.2 这种假阳性。
+          const own = parse(cs.backgroundColor);
+          const under = own && own.a > 0.3
+            ? { r: own.r * own.a + 11 * (1 - own.a), g: own.g * own.a + 20 * (1 - own.a), b: own.b * own.a + 36 * (1 - own.a) }
+            : { r: 11, g: 20, b: 36 };
+          const cols = stops.map(parse).filter((c) => c && c.a > 0.02)
+            .map((c) => ({ r: c.r * c.a + under.r * (1 - c.a), g: c.g * c.a + under.g * (1 - c.a), b: c.b * c.a + under.b * (1 - c.a) }));
           if (cols.length) {
             const avg = cols.reduce((a, c) => ({ r: a.r + c.r / cols.length, g: a.g + c.g / cols.length, b: a.b + c.b / cols.length }), { r: 0, g: 0, b: 0 });
             return avg;

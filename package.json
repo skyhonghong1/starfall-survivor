@@ -6,7 +6,10 @@
   "scripts": {
     "test": "node tests/run.mjs",
     "test:braces": "node tests/check-style-braces.cjs",
-    "test:economy": "node tests/economy.mjs"
+    "test:economy": "node tests/economy.mjs",
+    "test:contrast": "node tests/contrast.mjs",
+    "perf": "node tests/perf.mjs",
+    "shots": "node tests/shot-ui.mjs && node tests/shot-rarity.mjs"
   },
   "devDependencies": {
     "playwright": "^1.66.0"
