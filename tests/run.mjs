@@ -300,12 +300,12 @@ try {
     D.gotoWave(1); await sleep(80); D.skipWave(); await sleep(240); await levels();
     const rows = document.querySelectorAll('#shop .statpanel .statrow').length;
     const txt = document.querySelector('#shop .statpanel .statlist').textContent;
-    check('商店左侧列出全部属性', rows === 24 && /生命/.test(txt) && /暴击率/.test(txt) && /处决阈值/.test(txt) && /首领伤害/.test(txt) && /移动速度/.test(txt) && !/移速加成|等级|击杀/.test(txt), { rows });
+    check('商店左侧列出全部属性', rows === 25 && /生命/.test(txt) && /暴击率/.test(txt) && /处决阈值/.test(txt) && /首领伤害/.test(txt) && /移动速度/.test(txt) && !/移速加成|等级|击杀/.test(txt), { rows });
     D.next(); await sleep(420); // 离场过渡 280ms，等它走完再看计算样式
     check('战斗中不显示属性面板', getComputedStyle(document.querySelector('#shop')).visibility === 'hidden' && getComputedStyle(document.querySelector('#paused')).visibility === 'hidden');
     D.pause(); await sleep(100);
     const prow = document.querySelectorAll('#paused .statpanel .statrow').length;
-    check('暂停左侧列出属性', prow === 24 && getComputedStyle(document.querySelector('#paused')).display !== 'none', { prow });
+    check('暂停左侧列出属性', prow === 25 && getComputedStyle(document.querySelector('#paused')).display !== 'none', { prow });
     D.resume(); await sleep(80);
     check('战斗界面没有武器条', !document.querySelector('#weapons'));
 
@@ -415,7 +415,7 @@ try {
     if (G.state !== 'shop') { D.skipWave(); await sleep(300); }
     const panel = document.querySelector('#shop .statpanel');
     const heads = [...panel.querySelectorAll('.statghead')].map((b) => b.dataset.gtoggle);
-    check('属性面板分成四组', heads.join(',') === '生存,输出,收益,其他', heads);
+    check('属性面板分成三组', heads.join(',') === '生存,输出,收益', heads);
     const openGroups = () => [...panel.querySelectorAll('.statgroup.open')].map((g) => g.dataset.group);
     check('默认只展开生存组', openGroups().join(',') === '生存', openGroups());
     const visibleRows = () => [...panel.querySelectorAll('.statrow')].filter((r) => r.getClientRects().length > 0).length;
@@ -423,7 +423,7 @@ try {
     panel.querySelector('.statghead[data-gtoggle="输出"]').click();
     await sleep(30);
     check('点组头展开输出组', openGroups().includes('输出') && visibleRows() > before, { before, after: visibleRows(), open: openGroups() });
-    check('折叠只是隐藏，DOM 仍保留 24 行', panel.querySelectorAll('.statrow').length === 24, panel.querySelectorAll('.statrow').length);
+    check('折叠只是隐藏，DOM 仍保留 25 行', panel.querySelectorAll('.statrow').length === 25, panel.querySelectorAll('.statrow').length);
     panel.querySelector('.statghead[data-gtoggle="输出"]').click();
     await sleep(30);
     check('再点一次收起输出组', !openGroups().includes('输出') && visibleRows() === before, openGroups());
@@ -569,7 +569,7 @@ try {
       vh: innerHeight,
     };
   });
-  check('四组全展开后矮横屏仍不溢出', allOpen.groups === 4 && allOpen.fit && allOpen.foot <= allOpen.vh, allOpen);
+  check('三组全展开后矮横屏仍不溢出', allOpen.groups === 3 && allOpen.fit && allOpen.foot <= allOpen.vh, allOpen);
   await small.screenshot(path.join(ART, 'shot-small-shop.png'));
   await small.setViewport({ width: 700, height: 900 });
   await small.evaluate(() => new Promise((r) => setTimeout(r, 220)));
@@ -685,6 +685,102 @@ try {
   const fxLow = await page.evaluate(() => { const p = document.querySelector('#shop .panel'); const s = getComputedStyle(p); return { blur: s.backdropFilter || s.webkitBackdropFilter, bg: s.backgroundColor }; });
   check('低特效下关闭玻璃模糊', !/blur/.test(fxLow.blur || ''), fxLow);
   await page.evaluate(() => { document.body.dataset.fx = 'high'; });
+
+  // ---------- 1.2.2 商店、属性与体型 ----------
+  await page.bringToFront();
+  await page.evaluate(() => { const D = __STARFALL__; D.start('voyager', 'normal'); D.god(true); D.coins(600); D.skipWave(); D.step(3); });
+  await sleep(400);
+  const lockInfo = await page.evaluate(() => {
+    document.querySelector('[data-lock="1"]').click();
+    const card = document.querySelector('.shopitem[data-slot="1"]');
+    const btn = card.querySelector('.lockbtn');
+    const s = getComputedStyle(btn);
+    return { on: btn.classList.contains('on'), shadow: s.boxShadow, bg: s.backgroundColor, border: getComputedStyle(card).borderTopColor };
+  });
+  check('锁定只高亮锁图标，卡片不加绿框', lockInfo.on && /78, 224, 168/.test(lockInfo.shadow) && /78, 224, 168/.test(lockInfo.bg) && !/78, 224, 168/.test(lockInfo.border), lockInfo);
+
+  const soldInfo = await page.evaluate(() => {
+    const D = __STARFALL__;
+    const idx = D.raw.shop.offers.findIndex((o) => o && !o.sold && o.cost <= D.raw.p.coins);
+    D.buy(idx);
+    const card = document.querySelector(`.shopitem[data-slot="${idx}"]`);
+    return { idx, badge: getComputedStyle(card, '::after').content, fade: parseFloat(getComputedStyle(card.querySelector('h3')).opacity), label: card.querySelector('[data-buy]').textContent };
+  });
+  check('已购入商品改“卖完了～”并整体淡化', /卖完了/.test(soldInfo.badge) && soldInfo.fade < 0.6, soldInfo);
+
+  const poorInfo = await page.evaluate(async () => {
+    const D = __STARFALL__;
+    D.raw.p.coins = 0;
+    const idx = D.raw.shop.offers.findIndex((o) => o && !o.sold && o.cost > 0);
+    const toast = document.getElementById('toast');
+    document.querySelector(`[data-buy="${idx}"]`).click();
+    const first = { text: toast.textContent, show: toast.classList.contains('show') };
+    await new Promise((r) => setTimeout(r, 150));
+    toast.classList.remove('show');
+    document.querySelector(`[data-buy="${idx}"]`).click();
+    const second = toast.classList.contains('show');
+    return { idx, first, second, disabled: document.querySelector(`[data-buy="${idx}"]`).disabled };
+  });
+  check('余额不足提示“余额不足，上转转”且可反复触发', poorInfo.first.text === '余额不足，上转转' && poorInfo.first.show && poorInfo.second && poorInfo.disabled === false, poorInfo);
+
+  const stats = await page.evaluate(() => {
+    const D = __STARFALL__;
+    D.mods({ luck: 40, dodge: .6, execute: .3, regen: 1.2, damageTaken: .1 });
+    D.mods({ luck: 40 });
+    D.coins(1);
+    const rows = [...document.querySelectorAll('#shop .statpanel .statrow')].map((r) => ({
+      t: r.textContent.trim(), c: getComputedStyle(r.querySelector('b')).color, g: r.closest('.statgroup').dataset.group,
+    }));
+    return { rows, luck: rows.find((r) => r.t.startsWith('幸运')), regen: rows.find((r) => r.t.startsWith('每秒恢复')), taken: rows.find((r) => r.t.startsWith('承受伤害')) };
+  });
+  check('属性面板补上每秒恢复并标红', !!stats.regen && /\+1\.2/.test(stats.regen.t) && stats.regen.c === 'rgb(255, 127, 141)', stats.regen);
+  check('承受伤害归入输出组', !!stats.taken && stats.taken.g === '输出', stats.taken);
+  check('幸运按百分比显示并封顶金色', !!stats.luck && /75%/.test(stats.luck.t) && /已达上限/.test(stats.luck.t) && stats.luck.c === 'rgb(255, 209, 102)', stats.luck);
+
+  const shopFilter = await page.evaluate(() => {
+    const D = __STARFALL__;
+    D.raw.p.coins = 99999;
+    const luckOnly = D.names().items.includes('幸运芯片');
+    let hits = 0;
+    for (let i = 0; i < 40; i++) {
+      D.reroll();
+      if (document.getElementById('shopGrid').textContent.includes('幸运芯片')) hits++;
+    }
+    return { hits, luckOnly };
+  });
+  check('幸运满值后商店不再刷出纯幸运道具', shopFilter.luckOnly && shopFilter.hits === 0, shopFilter);
+
+  const capped = await page.evaluate(async () => {
+    const D = __STARFALL__;
+    D.mods({ crit: 1, dodge: .6, luck: 40, execute: .3 });
+    D.next();
+    await new Promise((r) => setTimeout(r, 320));
+    const banned = ['幸运信号', '相位闪避', '弱点扫描', '终结演算'];
+    const seen = [];
+    for (let i = 0; i < 22; i++) {
+      D.xp(99999);
+      await new Promise((r) => setTimeout(r, 60));
+      [...document.querySelectorAll('#upgradeCards .choice h3')].forEach((h) => seen.push(h.textContent.trim()));
+      D.choose(0);
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    return { bad: seen.filter((t) => banned.some((b) => t.includes(b))), n: seen.length };
+  });
+  check('属性满值后升级不再出现该属性选项', capped.bad.length === 0 && capped.n > 20, capped);
+
+  const names = await page.evaluate(() => __STARFALL__.names());
+  check('磁轨步枪已改名磁轨98K', names.weapons.includes('磁轨98K') && !names.weapons.includes('磁轨步枪'), names.weapons.slice(3, 5));
+
+  const rarity = await page.evaluate(() => {
+    const mk = (cls) => { const d = document.createElement('div'); d.className = 'shopitem ' + cls; d.innerHTML = '<i class="rfx"></i>'; document.body.append(d); return d; };
+    const a = mk('rr3 glow-on'); const b = mk('rr2 glow-on');
+    const sweep = getComputedStyle(a.querySelector('.rfx'), '::after');
+    const out = { leg: getComputedStyle(a).boxShadow, epic: getComputedStyle(b).boxShadow, dur: sweep.animationDuration, name: sweep.animationName };
+    a.remove(); b.remove();
+    return out;
+  });
+  check('传说扫光提速到 1.6s', rarity.dur === '1.6s' && rarity.name === 'rrsweep', rarity.dur);
+  check('传说金边明显强于史诗紫边', /40px 2px/.test(rarity.leg) && /1\.5px/.test(rarity.leg) && !/40px 2px/.test(rarity.epic), { leg: rarity.leg, epic: rarity.epic });
 
   // ---------- 密集波压力 ----------
   await page.bringToFront();
