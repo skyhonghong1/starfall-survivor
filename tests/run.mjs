@@ -301,7 +301,7 @@ try {
     const rows = document.querySelectorAll('#shop .statpanel .statrow').length;
     const txt = document.querySelector('#shop .statpanel .statlist').textContent;
     check('商店左侧列出全部属性', rows === 25 && /生命/.test(txt) && /暴击率/.test(txt) && /处决阈值/.test(txt) && /首领伤害/.test(txt) && /移动速度/.test(txt) && !/移速加成|等级|击杀/.test(txt), { rows });
-    D.next(); await sleep(420); // 离场过渡 280ms，等它走完再看计算样式
+    D.next(); await sleep(700); // 离场过渡 280ms，等它走完再看计算样式
     check('战斗中不显示属性面板', getComputedStyle(document.querySelector('#shop')).visibility === 'hidden' && getComputedStyle(document.querySelector('#paused')).visibility === 'hidden');
     D.pause(); await sleep(100);
     const prow = document.querySelectorAll('#paused .statpanel .statrow').length;
@@ -345,7 +345,8 @@ try {
     const h2r = document.querySelector('.shophead h2').getBoundingClientRect();
     const scr = sc ? sc.getBoundingClientRect() : null;
     const pr = document.querySelector('#shop .panel').getBoundingClientRect();
-    check('星屑在标题行右侧', !!document.querySelector('.shophead #shopCoins') && !document.querySelector('#shop .shopfoot #shopCoins') && scr && Math.abs((scr.top + scr.bottom) / 2 - (h2r.top + h2r.bottom) / 2) < 14 && (pr.right - scr.right) < 40, { coinRight: scr && Math.round(scr.right), panelRight: Math.round(pr.right) });
+    const gr = document.querySelector('#shopSettingsBtn').getBoundingClientRect();
+    check('星屑在标题行右侧、设置按钮更靠右', !!document.querySelector('.shophead #shopCoins') && !document.querySelector('#shop .shopfoot #shopCoins') && scr && Math.abs((scr.top + scr.bottom) / 2 - (h2r.top + h2r.bottom) / 2) < 14 && scr.right <= gr.left && (pr.right - gr.right) < 46, { coinRight: scr && Math.round(scr.right), gearRight: Math.round(gr.right), panelRight: Math.round(pr.right) });
     const card = document.querySelector('#shopGrid .shopitem'), h3 = card.querySelector('h3');
     check('图标在名字前面', h3 && h3.querySelector('.ico') && h3.firstElementChild.classList.contains('ico'), h3 && h3.innerHTML.slice(0, 80));
     const txt = () => document.querySelector('#rerollBtn').textContent;
@@ -365,14 +366,14 @@ try {
     check('武器库三列', getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length === 3, getComputedStyle(grid).gridTemplateColumns);
     const metaTxt = document.querySelector('#shopInventory .invmeta').textContent.trim();
     check('武器槽只写基础伤害', /^基础伤害 \d+$/.test(metaTxt), metaTxt);
-    check('血条半宽、字号 13px', getComputedStyle(document.querySelector('.vitals')).width === '205px' && getComputedStyle(document.querySelector('#hpText')).fontSize === '13px', { w: getComputedStyle(document.querySelector('.vitals')).width, f: getComputedStyle(document.querySelector('#hpText')).fontSize });
+    check('血量数字字号 13px', getComputedStyle(document.querySelector('#hpText')).fontSize === '13px', getComputedStyle(document.querySelector('#hpText')).fontSize);
     const tops = [...document.querySelectorAll('#shopInventory .invitem')].map((e) => Math.round(e.getBoundingClientRect().top));
     check('第四把武器换行', tops.length === 4 && Math.max(tops[0], tops[1], tops[2]) - Math.min(tops[0], tops[1], tops[2]) < 2 && tops[3] > tops[0] + 4, tops);
     G.p.weapons = [{ id: 'pulse', tier: 0, cooldown: 0, angle: 0 }, { id: 'pulse', tier: 0, cooldown: 0, angle: 0 }, { id: 'smg', tier: 0, cooldown: 0, angle: 0 }];
     D.coins(0); await sleep(20); D.coins(1500);
     const acts = document.querySelector('#shopInventory .invitem .invacts'), abtn = [...acts.querySelectorAll('button')];
     check('合成与回收同一行且留间隔', abtn.length === 2 && abtn[0].classList.contains('mergebtn') && Math.abs(abtn[0].getBoundingClientRect().top - abtn[1].getBoundingClientRect().top) < 2 && (abtn[1].getBoundingClientRect().left - abtn[0].getBoundingClientRect().right) >= 6, { n: abtn.length });
-    check('回收按钮自带收益', /回收 \+\d+/.test(abtn[1].textContent), abtn[1].textContent);
+    check('回收按钮写“转转回收”并自带收益', /^转转回收 \+\d+$/.test(abtn[1].textContent), abtn[1].textContent);
     check('按钮够宽', abtn.every((b) => b.getBoundingClientRect().width >= 60), abtn.map((b) => Math.round(b.getBoundingClientRect().width)));
     document.querySelector('#shopInventory .mergebtn').click(); await sleep(30);
     check('合成弹确认框', document.querySelector('#confirm').classList.contains('active'));
@@ -704,24 +705,28 @@ try {
     const idx = D.raw.shop.offers.findIndex((o) => o && !o.sold && o.cost <= D.raw.p.coins);
     D.buy(idx);
     const card = document.querySelector(`.shopitem[data-slot="${idx}"]`);
-    return { idx, badge: getComputedStyle(card, '::after').content, fade: parseFloat(getComputedStyle(card.querySelector('h3')).opacity), label: card.querySelector('[data-buy]').textContent };
+    return { idx, badge: getComputedStyle(card, '::after').content, fade: parseFloat(getComputedStyle(card.querySelector('h3')).opacity), label: card.querySelector('[data-buy]').textContent, lockOpacity: parseFloat(getComputedStyle(card.querySelector('.lockbtn')).opacity), lockFilter: getComputedStyle(card.querySelector('.lockbtn')).filter };
   });
   check('已购入商品改“卖完了～”并整体淡化', /卖完了/.test(soldInfo.badge) && soldInfo.fade < 0.6, soldInfo);
+  check('已购商品的锁定图标一起变淡发灰', soldInfo.lockOpacity < 0.45 && /grayscale/.test(soldInfo.lockFilter), { o: soldInfo.lockOpacity, f: soldInfo.lockFilter });
 
   const poorInfo = await page.evaluate(async () => {
     const D = __STARFALL__;
     D.raw.p.coins = 0;
     const idx = D.raw.shop.offers.findIndex((o) => o && !o.sold && o.cost > 0);
-    const toast = document.getElementById('toast');
-    document.querySelector(`[data-buy="${idx}"]`).click();
-    const first = { text: toast.textContent, show: toast.classList.contains('show') };
-    await new Promise((r) => setTimeout(r, 150));
-    toast.classList.remove('show');
-    document.querySelector(`[data-buy="${idx}"]`).click();
-    const second = toast.classList.contains('show');
+    const box = document.getElementById('toast');
+    box.innerHTML = '';
+    const click = () => document.querySelector(`[data-buy="${idx}"]`).click();
+    click();
+    const last = () => box.lastElementChild;
+    const first = { n: box.children.length, text: last().textContent, show: last().classList.contains('show'), bad: last().classList.contains('bad'), color: getComputedStyle(last()).color };
+    await new Promise((r) => setTimeout(r, 120));
+    click();
+    const second = { n: box.children.length, text: last().textContent };
     return { idx, first, second, disabled: document.querySelector(`[data-buy="${idx}"]`).disabled };
   });
-  check('余额不足提示“余额不足，上转转”且可反复触发', poorInfo.first.text === '余额不足，上转转' && poorInfo.first.show && poorInfo.second && poorInfo.disabled === false, poorInfo);
+  check('余额不足提示“请上转转”且为红色', poorInfo.first.text === '余额不足，请上转转' && poorInfo.first.show && poorInfo.first.bad && /255, 123, 139/.test(poorInfo.first.color) && poorInfo.disabled === false, poorInfo);
+  check('连点余额不足会叠加成多条', poorInfo.second.n === poorInfo.first.n + 1, poorInfo);
 
   const stats = await page.evaluate(() => {
     const D = __STARFALL__;
@@ -781,6 +786,102 @@ try {
   });
   check('传说扫光提速到 1.6s', rarity.dur === '1.6s' && rarity.name === 'rrsweep', rarity.dur);
   check('传说金边明显强于史诗紫边', /40px 2px/.test(rarity.leg) && /1\.5px/.test(rarity.leg) && !/40px 2px/.test(rarity.epic), { leg: rarity.leg, epic: rarity.epic });
+
+  // ---------- 1.2.3 排序、提示、HUD ----------
+  await page.bringToFront();
+  await page.evaluate(() => { const D = __STARFALL__; D.start('voyager', 'normal'); D.god(true); D.coins(900); D.skipWave(); D.step(3); });
+  await sleep(380);
+  const orderInfo = await page.evaluate(async () => {
+    const D = __STARFALL__, G = D.raw, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    G.p.weapons = [{ id: 'smg', tier: 1, cooldown: 0, angle: 0 }, { id: 'pulse', tier: 0, cooldown: 0, angle: 0 }, { id: 'rail', tier: 0, cooldown: 0, angle: 0 }, { id: 'flame', tier: 0, cooldown: 0, angle: 0 }];
+    D.coins(0); await sleep(60);
+    const rows = [...document.querySelectorAll('#shopInventory .invitem')].map((c) => ({
+      tier: 'ⅠⅡⅢⅣ'.indexOf((c.querySelector('.invname').textContent.trim().match(/[ⅠⅡⅢⅣ]/) || ['Ⅰ'])[0]),
+      dmg: +(c.querySelector('.invmeta').textContent.match(/\d+/) || [0])[0],
+      name: c.querySelector('.invname').textContent.trim(),
+    }));
+    return { rows };
+  });
+  const rws = orderInfo.rows;
+  const sortedOk = rws.every((r, i) => i === 0 || (rws[i - 1].tier > r.tier || (rws[i - 1].tier === r.tier && rws[i - 1].dmg >= r.dmg)));
+  check('当前武器按等级降序、同级按伤害降序', rws.length === 4 && sortedOk && rws[0].tier === 1, rws);
+
+  const slotOrder = await page.evaluate(async () => {
+    const D = __STARFALL__, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    D.next(); await sleep(420);
+    const slots = [...document.querySelectorAll('#wslots .wslot')].map((s) => s.title);
+    return { slots, state: D.raw.state };
+  });
+  check('战斗武器槽与商店同序', slotOrder.state === 'playing' && slotOrder.slots.length === 4 && slotOrder.slots[0].includes('Ⅱ') && slotOrder.slots.slice(1).every((s) => /Ⅰ$/.test(s)), slotOrder);
+
+  const hudInfo = await page.evaluate(() => {
+    const D = __STARFALL__;
+    const r = (el) => el.getBoundingClientRect();
+    const hp = document.querySelector('#hud .hpbar'), xp = document.querySelector('#hud .xpbar');
+    const chips = [...document.querySelectorAll('#hud .hudchips .chip')];
+    const clock = r(document.querySelector('#hud .clock')), pb = r(document.querySelector('#pauseBtn'));
+    return {
+      hpw: Math.round(r(hp).width), xpw: Math.round(r(xp).width), hpBottom: Math.round(r(hp).bottom), xpTop: Math.round(r(xp).top), xpBottom: Math.round(r(xp).bottom),
+      fill: getComputedStyle(document.querySelector('#hpFill')).backgroundImage, xf: getComputedStyle(document.querySelector('#xpFill')).backgroundImage,
+      chips: chips.map((c) => c.textContent.replace(/\s+/g, '')),
+      chipTop: Math.round(chips[0].getBoundingClientRect().top), pbBottom: Math.round(pb.bottom), pbRight: Math.round(pb.right),
+      clockCx: Math.round((clock.left + clock.right) / 2), vw: innerWidth, clockTop: Math.round(clock.top),
+      gear: !!document.querySelector('#pauseBtn use[href="#ic-gear"]'), impact: !document.querySelector('#hud [href="#ic-pause"]'),
+      lvWeight: getComputedStyle(document.querySelector('#levelText')).fontWeight, lvSize: getComputedStyle(document.querySelector('#levelText')).fontSize,
+      hasKill: !!document.querySelector('#killText'), hasObj: !!document.querySelector('#waveObj'),
+    };
+  });
+  check('血条与经验条等长且血条在上', hudInfo.hpw === hudInfo.xpw && hudInfo.hpw > 200 && hudInfo.hpBottom <= hudInfo.xpTop + 1, hudInfo);
+  check('血条改红色、经验条亮蓝', /255, 47, 74/.test(hudInfo.fill) && /31, 139, 255/.test(hudInfo.xf), { fill: hudInfo.fill, xf: hudInfo.xf });
+  check('等级数字高亮放大', hudInfo.lvWeight === '900' && parseFloat(hudInfo.lvSize) >= 14, { w: hudInfo.lvWeight, s: hudInfo.lvSize });
+  check('右侧只剩波次与星屑两格并竖排在按钮下方', hudInfo.chips.length === 2 && /波次/.test(hudInfo.chips[0]) && /星屑/.test(hudInfo.chips[1]) && hudInfo.chipTop >= hudInfo.pbBottom - 2 && !hudInfo.hasKill && !hudInfo.hasObj, hudInfo);
+  check('倒计时移到顶部中间、在经验条下方', Math.abs(hudInfo.clockCx - hudInfo.vw / 2) <= 4 && hudInfo.clockTop >= hudInfo.xpBottom, hudInfo);
+  check('右上角按钮换成齿轮', hudInfo.gear && hudInfo.impact, { gear: hudInfo.gear, impact: hudInfo.impact });
+
+  const gearEntry = await page.evaluate(async () => {
+    const D = __STARFALL__, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const out = {};
+    document.querySelector('#pauseBtn').click(); await sleep(60);
+    out.byBtn = { state: D.raw.state, modal: document.querySelector('#modal').classList.contains('active') };
+    document.querySelector('#closeModal').click(); await sleep(60);
+    D.resume(); await sleep(60);
+    D.skipWave(); await sleep(300);
+    const shopBtn = document.querySelector('#shopSettingsBtn');
+    out.shopBtn = { visible: !!shopBtn && shopBtn.getClientRects().length > 0, state: D.raw.state };
+    shopBtn.click(); await sleep(60);
+    out.shopModal = document.querySelector('#modal').classList.contains('active');
+    document.querySelector('#closeModal').click(); await sleep(40);
+    D.next(); await sleep(420);
+    D.xp(9999); await sleep(240);
+    const lvBtn = document.querySelector('#levelupSettingsBtn');
+    out.levelBtn = { visible: !!lvBtn && lvBtn.getClientRects().length > 0, state: D.raw.state };
+    if (lvBtn) lvBtn.click(); await sleep(60);
+    out.levelModal = document.querySelector('#modal').classList.contains('active');
+    if (out.levelModal) document.querySelector('#closeModal').click();
+    return out;
+  });
+  check('战斗中齿轮先暂停再打开设置', gearEntry.byBtn.state === 'paused' && gearEntry.byBtn.modal, gearEntry.byBtn);
+  check('商店右上角可以点设置', gearEntry.shopBtn.state === 'shop' && gearEntry.shopBtn.visible && gearEntry.shopModal, gearEntry.shopBtn);
+  check('升级界面右上角可以点设置', gearEntry.levelBtn.state === 'levelup' && gearEntry.levelBtn.visible && gearEntry.levelModal, gearEntry.levelBtn);
+
+  const lockToast = await page.evaluate(async () => {
+    const D = __STARFALL__, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    const box = document.getElementById('toast');
+    box.innerHTML = '';
+    while (D.raw.state === 'levelup') { D.choose(0); await sleep(10); if (D.gainOpen()) D.gainClose(); await sleep(10); }
+    if (D.raw.state !== 'shop') { D.skipWave(); await sleep(300); }
+    while (D.raw.state === 'levelup') { D.choose(0); await sleep(10); if (D.gainOpen()) D.gainClose(); await sleep(10); }
+    box.innerHTML = '';
+    const idx = D.raw.shop.offers.findIndex((o) => o && !o.sold);
+    const name = D.raw.shop.offers[idx].ref.name;
+    document.querySelector(`[data-lock="${idx}"]`).click(); await sleep(30);
+    const a = { n: box.children.length, text: box.lastElementChild.textContent };
+    document.querySelector(`[data-lock="${idx}"]`).click(); await sleep(30);
+    const b = { n: box.children.length, text: box.lastElementChild.textContent };
+    return { name, a, b, locked: D.raw.shop.offers[idx].locked };
+  });
+  check('锁定弹出“已锁定商品”提示', /已锁定商品/.test(lockToast.a.text) && lockToast.a.text.includes(lockToast.name), lockToast.a);
+  check('再次点击弹“已解锁～”并与上一条堆叠', lockToast.b.text === '已解锁～' && lockToast.b.n === lockToast.a.n + 1 && lockToast.locked === false, lockToast.b);
 
   // ---------- 密集波压力 ----------
   await page.bringToFront();
