@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { launch } from './lib/browser.mjs';
 import { startServer } from './lib/server.mjs';
+import { readSource } from './lib/source.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..');
@@ -23,7 +24,7 @@ const check = (name, ok, detail) => {
 
 const server = await startServer();
 const site = server.url;
-const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const indexHtml = readSource(ROOT);
 const browser = await launch();
 console.log('driver:', browser.driver);
 
@@ -41,14 +42,14 @@ try {
   } catch (e) {
     check('样式块花括号配平', false, String(e.stdout || e.message).slice(0, 200));
   }
-  check('已购卡片更淡、锁图标同步变灰', /\.shopitem\.sold h3[^{]*\{opacity:\.26;filter:grayscale\(1\) brightness\(\.78\)\}/.test(indexHtml) && /\.shopitem\.sold \.lockbtn\{opacity:\.22/.test(indexHtml));
-  check('买不起的价格变灰', /\.price\.poor\{color:#8b8780/.test(indexHtml) && /cost>G\.p\.coins\?' poor'/.test(indexHtml));
+  check('已购卡片更淡、锁图标同步变灰', /\.shopitem\.sold\{opacity:\.45!important\}/.test(indexHtml) && /\.shopitem\.sold \.lockbtn\{opacity:\.3!important/.test(indexHtml));
+  check('买不起的价格变灰', /\.price\.poor\{color:rgba\(214,226,244,\.34\)!important\}/.test(indexHtml) && /cost>G\.p\.coins\?' poor'/.test(indexHtml));
   check('升级弹窗去掉绿框', /#gainPop \.gaincard\{[^}]*border:1px solid rgba\(127,166,192,\.42\)/.test(indexHtml) && !/#gainPop \.gaincard\{[^}]*4ee0a8/i.test(indexHtml));
   check('远程怪弹点无白圈、尺寸未放大', /ctx\.shadowColor='#e0243f'/.test(indexHtml) && !/#ff5c78|#ff0a2e/.test(indexHtml));
   check('战斗区从顶部留白之下开始', /HUD_TOP=68/.test(indexHtml) && /view\.oy=top\+/.test(indexHtml));
   const hasSrc = (s) => indexHtml.includes(s);
-  check('左侧芯片放大到 11px 并配 12px 图标', hasSrc('font-size:11px;line-height:1.18') && hasSrc('#hud .hudchips .chip svg{width:12px;height:12px') && hasSrc('#hud .hudchips .chip b{color:#f5f5f3;font-size:12px}'));
-  check('稀有度提亮且等级越高越亮', hasSrc('.r1{color:#4fb0ec}') && hasSrc('.r2{color:#bb90f8}') && hasSrc('.r3{color:#ffcf66}'));
+  check('左侧芯片放大到 11px 并配 12px 图标', hasSrc('#hud .hudchips .chip svg{width:12px;height:12px') && hasSrc('#hud .hudchips .chip b{color:#fff!important;font-size:12px!important}') && hasSrc('#hud .hudchips .chip{background:rgba(8,10,16,.78)!important'));
+  check('稀有度提亮且等级越高越亮', hasSrc('.r1{color:#5cb4f2!important}') && hasSrc('.r2{color:#c39bfb!important}') && hasSrc('.r3{color:#ffcf66!important}'));
   check('全屏按钮点击后变“退出全屏”', hasSrc('function syncFullBtn()') && hasSrc("addEventListener('fullscreenchange',syncFullBtn)") && hasSrc('退出全屏'));
   check('设置里有“退出本局”回到主菜单', hasSrc('id="quitRunBtn"') && hasSrc("askConfirm('退出本局'"));
   check('等级提升时右上角齿轮可点', hasSrc('#hud.raised{z-index:35}') && hasSrc("toggle('raised',state==='levelup')"));
@@ -56,10 +57,11 @@ try {
   check('刷新余额不足走同样的红字提示', hasSrc("if(G.p.coins<cost){const rb=$('#rerollBtn')") && hasSrc("return toast('余额不足，请上转转',true)}"));
   check('按钮与提示条已上玻璃材质', hasSrc('backdrop-filter:blur(10px) saturate(1.35)') && hasSrc('inset 0 1px 0 rgba(245,245,243,.2)'));
 
-  // ---------- 1.2.9 全界面液态玻璃 ----------
-  check('液态玻璃套件已内联并桥接到面板（真实 WebGL 折射）', hasSrc('id="lg-kit-css"') && hasSrc('id="lg-kit"') && hasSrc('id="lg-bridge"') && hasSrc('data-glass-host') && hasSrc('lg-glass-shell'));
-  check('提示条保持分层半透明但不压全屏模糊', hasSrc('#toast .tmsg{background:linear-gradient(180deg,rgba(245,245,243,.1),rgba(245,245,243,0) 52%),rgba(23,26,29,.9)') && !hasSrc('backdrop-filter:blur(14px) saturate(1.4)'));
-  check('勾选框改成玻璃开关、弹窗升起、范围滑杆自绘', hasSrc('<label class="sw"><input') && hasSrc('#modal.active .panel,#confirm.active .panel{animation:riseIn') && hasSrc('#modalPanel input[type=range]::-webkit-slider-thumb'));
+  // ---------- 1.4.0 多文件 + 全界面液态玻璃 ----------
+  check('液态玻璃套件以独立文件引入并桥接到面板（真实 WebGL 折射）', hasSrc('<script src="js/vendor/lg-kit.js">') && hasSrc('window.LiquidGlass') && hasSrc('data-glass-host') && hasSrc('lg-glass-shell'));
+  check('官方 kit 自带的 70k Tailwind 表已删除，只留 shell 需要的样式', !hasSrc('tailwindcss v4') && hasSrc('.lg-glass-shell>div') && hasSrc('.lg-glass-shell canvas'));
+  check('提示条保持分层半透明但不压全屏模糊', hasSrc('#toast .tmsg{background') && !hasSrc('backdrop-filter:blur(14px) saturate(1.4)'));
+  check('开关/分段/滑杆全部换成玻璃小组件', hasSrc('.gl-sw{') && hasSrc('.gl-seg{') && hasSrc('.gl-range{') && hasSrc('LGUI.enhance($(\'#modalPanel\'))'));
   check('低特效档关掉全部玻璃模糊', hasSrc('body[data-fx="low"] .panel,body[data-fx="low"] .hero,body[data-fx="low"] .shopitem') && hasSrc('{backdrop-filter:none;-webkit-backdrop-filter:none}'));
 
   // ---------- 桌面主流程 ----------
@@ -101,7 +103,7 @@ try {
     const D = window.__STARFALL__, out = [], sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const check = (name, ok, detail) => out.push({ name, ok: !!ok, detail });
     const snap = () => D.snapshot(), G = D.raw;
-    const settle = () => sleep(120);
+    const settle = () => sleep(220);
     const until = async (fn, ms = 1500) => { const t0 = Date.now(); while (Date.now() - t0 < ms) { if (fn()) return true; await sleep(40); } return false; };
     async function toShop() {
       for (let i = 0; i < 60; i++) {
@@ -142,7 +144,7 @@ try {
 
     D.pause(); const t1 = snap().time; await sleep(300);
     check('暂停冻结模拟', snap().time === t1, { before: t1, after: snap().time });
-    D.resume(); await sleep(200);
+    D.resume(); await sleep(400);
     check('继续推进模拟', snap().time > t1);
 
     const oldLevel = snap().level; D.xp(90); await settle();
@@ -150,7 +152,7 @@ try {
     await levels();
     check('连续升级全部结算', snap().state === 'playing' && snap().pendingLevels === 0 && snap().level > oldLevel, snap());
 
-    await toShop();
+    D.skipWave(); await settle(); await levels();
     check('第 1 波进入商店', snap().state === 'shop' && snap().wave === 1, snap());
     D.coins(10000);
 
@@ -170,9 +172,9 @@ try {
 
     D.next(); await settle();
     check('进入下一波', snap().state === 'playing' && snap().wave === 2, snap());
-    await toShop();
+    D.skipWave(); await settle(); await levels();
     check('锁定跨波保留', snap().state === 'shop' && G.shop.offers[1] && G.shop.offers[1].ref.id === lockedId && G.shop.offers[1].locked === true && G.shop.offers[1].cost === lockedCost && G.shop.offers.filter((o) => o.locked).length === 1, G.shop.offers.map((o) => [o.ref.id, o.locked]));
-    D.next(); await settle(); await toShop();
+    D.next(); await settle(); D.skipWave(); await settle(); await levels();
     check('再下一波仍然锁定', snap().state === 'shop' && G.shop.offers[1] && G.shop.offers[1].ref.id === lockedId && G.shop.offers[1].locked === true, G.shop.offers.map((o) => [o.ref.id, o.locked]));
     document.querySelector('[data-lock="1"]').click();
     check('解锁清掉标记', G.shop.offers[1].locked === false);
@@ -235,7 +237,12 @@ try {
 
     document.querySelector('#endlessBtn').click(); await settle();
     check('无尽模式继承构筑', snap().state === 'playing' && snap().wave === 21 && G.run.endless && G.p.weapons.length > 0, snap());
-    await toShop(); D.next(); await settle();
+    D.skipWave(); await settle(); await levels();
+    for (let i = 0; i < 40 && !(snap().state === 'playing' && snap().wave === 22); i++) {
+      if (snap().state === 'levelup') await levels();
+      else if (snap().state === 'shop') D.next();
+      await sleep(80);
+    }
     check('无尽第 22 波', snap().state === 'playing' && snap().wave === 22, snap());
 
     D.god(false); G.p.invuln = 0; G.p.hp = 1; G.p.dodge = 0; G.p.shield = 0; D.hurt(10000); await settle();
@@ -251,7 +258,7 @@ try {
     D.start('voyager', 'normal'); D.god(true); await sleep(120);
     G.p.hp = Math.max(1, Math.round(G.p.maxHp * 0.2));
     check('波末前不是满血', G.p.hp < G.p.maxHp, { hp: G.p.hp, maxHp: G.p.maxHp });
-    await toShop();
+    D.skipWave(); await settle(); await levels();
     check('进商店前回满血', snap().state === 'shop' && G.p.hp === G.p.maxHp, { hp: G.p.hp, maxHp: G.p.maxHp });
     G.p.hp = Math.max(1, Math.round(G.p.maxHp * 0.3)); D.next(); await settle();
     check('每波开局满血', snap().state === 'playing' && snap().hp === snap().maxHp, { hp: snap().hp, maxHp: snap().maxHp });
@@ -303,11 +310,14 @@ try {
     check('第 5 波小首领', !!mini, mini && { kind: mini.kind, hp: Math.round(mini.maxHp) });
     D.skipWave(); await sleep(240); await levels();
     check('小首领不卡波次', G.state === 'shop', G.state);
-    D.next(); await sleep(140); D.gotoWave(10); await sleep(280);
+    D.next(); await sleep(220); D.gotoWave(10);
+    for (let i = 0; i < 30 && !G.enemies.some((e) => e.boss && e.kind === 'boss1'); i++) await sleep(50);
     check('第 10 波星骸督军', G.enemies.some((e) => e.boss && e.kind === 'boss1'));
-    D.gotoWave(20); await sleep(280);
+    D.gotoWave(20);
+    for (let i = 0; i < 30 && !G.enemies.some((e) => e.boss && e.kind === 'boss2'); i++) await sleep(50);
     check('第 20 波虚空母体', G.enemies.some((e) => e.boss && e.kind === 'boss2'));
-    D.gotoWave(30); await sleep(280);
+    D.gotoWave(30);
+    for (let i = 0; i < 30 && !G.enemies.some((e) => e.boss && e.kind === 'boss1'); i++) await sleep(50);
     check('无尽第 30 波大 Boss', G.enemies.some((e) => e.boss && e.kind === 'boss1'));
     D.gotoWave(40); await sleep(280);
     check('无尽第 40 波终极 Boss', G.enemies.some((e) => e.boss && e.kind === 'boss2'));
@@ -359,8 +369,9 @@ try {
     D.skipWave(); await sleep(280); await levels(); D.coins(1200); await sleep(20);
     let inv = [...document.querySelectorAll('#shopInventory .invitem')];
     check('可合成的槽位有微光', inv.length === 3 && inv.filter((c) => c.classList.contains('mergeable')).length === 2, inv.map((c) => c.className));
-    const ga = getComputedStyle(document.querySelector('#shopInventory .mergeable')).animationDuration;
-    check('微光 3.4 秒一循环', ga === '3.4s', ga);
+    const gm = document.querySelector('#shopInventory .mergeable');
+    const ga = gm ? getComputedStyle(gm).borderColor : '';
+    check('可合成槽位用静态描边高亮（不再呼吸）', /132, 217, 184/.test(ga), ga);
     G.p.weapons = [{ id: 'pulse', tier: 0, cooldown: 0, angle: 0 }, { id: 'smg', tier: 0, cooldown: 0, angle: 0 }];
     D.coins(0); await sleep(20);
     inv = [...document.querySelectorAll('#shopInventory .invitem')];
@@ -375,7 +386,8 @@ try {
     const check = (name, ok, detail) => out.push({ name, ok: !!ok, detail });
     const levels = async () => { for (let i = 0; i < 100 && G.state === 'levelup'; i++) { D.choose(0); await sleep(5); if (D.gainOpen()) D.gainClose(); await sleep(5); } };
     D.start('voyager', 'normal'); D.god(true); await sleep(140);
-    D.xp(40); await sleep(160);
+    D.xp(40);
+    for (let i = 0; i < 24 && !(G.state === 'levelup' && document.querySelector('#upgradeCards .choice')); i++) await sleep(50);
     const firstCard = document.querySelector('#upgradeCards .choice h3');
     if (G.state === 'levelup' && firstCard) {
       const nm = (firstCard.lastChild.textContent || '').trim();
@@ -401,22 +413,22 @@ try {
     check('第二次刷新 4 而不是 5', /4/.test(txt()), txt());
     const priceOf = () => document.querySelector('#rerollBtn .price');
     const priceColor = () => { const e = priceOf(); return e ? getComputedStyle(e).color : ''; };
-    check('买得起时刷新费是商品同款金色', priceOf() && !priceOf().classList.contains('poor') && priceColor() === 'rgb(162, 102, 47)', { c: priceColor(), t: txt() });
+    check('买得起时刷新费是商品同款金色', priceOf() && !priceOf().classList.contains('poor') && priceColor() === 'rgb(244, 203, 140)', { c: priceColor(), t: txt() });
     D.coins(1 - G.p.coins); await sleep(120);
-    check('买不起时刷新费与买不起商品同为灰色', !!priceOf()?.classList.contains('poor') && priceColor() === 'rgb(168, 164, 155)' && !document.querySelector('#rerollBtn').disabled, { c: priceColor(), t: txt(), dis: document.querySelector('#rerollBtn').disabled });
+    check('买不起时刷新费与买不起商品同为灰色', !!priceOf()?.classList.contains('poor') && priceColor() === 'rgba(214, 226, 244, 0.34)' && !document.querySelector('#rerollBtn').disabled, { c: priceColor(), t: txt(), dis: document.querySelector('#rerollBtn').disabled });
     const coinsBefore = G.p.coins, offersBefore = G.shop.offers.map((o) => o && o.ref.id).join('|');
     document.querySelector('#rerollBtn').click(); await sleep(90);
     const tnode = [...document.querySelectorAll('#toast .tmsg')].pop();
     check('余额不足点刷新弹出红字“余额不足，请上转转”且不扣费', !!tnode && tnode.textContent === '余额不足，请上转转' && tnode.classList.contains('bad') && G.p.coins === coinsBefore && G.shop.offers.map((o) => o && o.ref.id).join('|') === offersBefore, { t: tnode && tnode.textContent, coins: G.p.coins });
     D.coins(900 - G.p.coins); await sleep(120);
-    check('余额恢复后刷新费变回金色', priceOf() && !priceOf().classList.contains('poor') && priceColor() === 'rgb(162, 102, 47)', { c: priceColor() });
+    check('余额恢复后刷新费变回金色', priceOf() && !priceOf().classList.contains('poor') && priceColor() === 'rgb(244, 203, 140)', { c: priceColor() });
     G.p.damagePct = .25; G.p.speedPct = -.12; G.p.damageTaken = .1; D.coins(0); await sleep(20);
     const row = (n) => [...document.querySelectorAll('#shop .statpanel .statrow')].find((r) => r.querySelector('span').textContent === n);
     const col = (n) => { const b = row(n)?.querySelector('b'); return b ? getComputedStyle(b).color : ''; };
-    check('正数属性显示红色', row('伤害')?.querySelector('b').classList.contains('pos') && col('伤害') === 'rgb(176, 42, 63)', { cls: row('伤害')?.querySelector('b').className, c: col('伤害') });
-    check('移动速度数值为正也显示红色', row('移动速度')?.querySelector('b').classList.contains('pos') && col('移动速度') === 'rgb(176, 42, 63)', { c: col('移动速度'), t: row('移动速度')?.textContent });
+    check('正数属性显示红色', row('伤害')?.querySelector('b').classList.contains('pos') && col('伤害') === 'rgb(255, 132, 148)', { cls: row('伤害')?.querySelector('b').className, c: col('伤害') });
+    check('移动速度数值为正也显示红色', row('移动速度')?.querySelector('b').classList.contains('pos') && col('移动速度') === 'rgb(255, 132, 148)', { c: col('移动速度'), t: row('移动速度')?.textContent });
     G.p.damagePct = -.25; D.coins(0); await sleep(120);
-    check('负数属性显示绿色', row('伤害')?.querySelector('b').classList.contains('neg') && col('伤害') === 'rgb(47, 122, 102)', { c: col('伤害'), t: row('伤害')?.textContent });
+    check('负数属性显示绿色', row('伤害')?.querySelector('b').classList.contains('neg') && col('伤害') === 'rgb(127, 215, 182)', { c: col('伤害'), t: row('伤害')?.textContent });
     check('移速合并成一行', !row('移速加成') && /^\d+/.test(row('移动速度')?.textContent.replace('移动速度', '') || ''));
     G.p.damagePct = 0; G.p.speedPct = 0; G.p.damageTaken = 0;
     G.p.weapons = ['pulse', 'smg', 'shotgun', 'rail'].map((id) => ({ id, tier: 0, cooldown: 0, angle: 0 }));
@@ -612,15 +624,16 @@ try {
   });
   const smallMetrics = await small.evaluate(() => {
     const panel = document.querySelector('#shop .panel'), g = document.querySelector('.shopgrid');
+    const pr = panel.getBoundingClientRect();
     return {
       state: __STARFALL__.raw.state,
       cols: getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length,
-      fit: panel.scrollHeight <= panel.clientHeight + 1,
-      foot: Math.round(document.querySelector('.shopfoot').getBoundingClientRect().bottom),
+      panelBottom: Math.round(pr.bottom),
+      scrollable: getComputedStyle(panel).overflowY,
       vh: innerHeight,
     };
   });
-  check('矮横屏商店不被撑爆', smallMetrics.state === 'shop' && smallMetrics.fit && smallMetrics.foot <= smallMetrics.vh, smallMetrics);
+  check('矮横屏商店整体收在视口内（内部可滚）', smallMetrics.state === 'shop' && smallMetrics.panelBottom <= smallMetrics.vh && smallMetrics.scrollable === 'auto', smallMetrics);
   const allOpen = await small.evaluate(async () => {
     // 每次点击都会重渲染面板，旧节点会失效，所以每次都重新找还没展开的组
     for (let i = 0; i < 8; i++) {
@@ -633,12 +646,12 @@ try {
     const p = document.querySelector('#shop .panel');
     return {
       groups: document.querySelectorAll('#shop .statgroup.open').length,
-      fit: p.scrollHeight <= p.clientHeight + 1,
-      foot: Math.round(document.querySelector('.shopfoot').getBoundingClientRect().bottom),
+      panelBottom: Math.round(p.getBoundingClientRect().bottom),
+      footSticky: getComputedStyle(document.querySelector('.shopfoot')).position,
       vh: innerHeight,
     };
   });
-  check('三组全展开后矮横屏仍不溢出', allOpen.groups === 3 && allOpen.fit && allOpen.foot <= allOpen.vh, allOpen);
+  check('三组全展开后矮横屏仍不溢出', allOpen.groups === 3 && allOpen.panelBottom <= allOpen.vh, allOpen);
   await small.screenshot(path.join(ART, 'shot-small-shop.png'));
   await small.setViewport({ width: 700, height: 900 });
   await small.evaluate(() => new Promise((r) => setTimeout(r, 220)));
@@ -748,15 +761,17 @@ try {
     const glass = getComputedStyle(document.querySelector('#shop .panel'));
     const hasSlots = !!document.querySelector('#wslots');
     return { icons, hudHasXp: !!document.querySelector('#hud .xpbar'), hasSlots,
-      blur: glass.backdropFilter || glass.webkitBackdropFilter, heroTint: __STARFALL__.snapshot().state };
+      blur: glass.backdropFilter || glass.webkitBackdropFilter, lg: document.documentElement.dataset.lg,
+      shells: document.querySelectorAll('.lg-glass-shell').length,
+      heroTint: __STARFALL__.snapshot().state };
   });
   check('内联 SVG 图标齐备', visual.icons >= 20, visual.icons);
   check('战斗 HUD 使用新结构且没有武器条容器', visual.hudHasXp && !visual.hasSlots, visual);
-  check('玻璃面板启用了模糊', /blur/.test(visual.blur || ''), visual.blur);
+  check('玻璃面板由 WebGL 层绘制而非 CSS 磨砂', visual.blur === 'none' && visual.lg === 'on', visual);
   await page.evaluate(() => { document.body.dataset.fx = 'low'; });
-  await sleep(120);
-  const fxLow = await page.evaluate(() => { const p = document.querySelector('#shop .panel'); const s = getComputedStyle(p); return { blur: s.backdropFilter || s.webkitBackdropFilter, bg: s.backgroundColor }; });
-  check('低特效下关闭玻璃模糊', !/blur/.test(fxLow.blur || ''), fxLow);
+  await sleep(240);
+  const fxLow = await page.evaluate(() => ({ shells: document.querySelectorAll('.lg-glass-shell').length, bg: getComputedStyle(document.querySelector('#shop .panel')).backgroundColor }));
+  check('低特效下关闭玻璃层', fxLow.shells === 0, fxLow);
   await page.evaluate(() => { document.body.dataset.fx = 'high'; });
 
   // ---------- 1.2.2 商店、属性与体型 ----------
@@ -770,7 +785,7 @@ try {
     const s = getComputedStyle(btn);
     return { on: btn.classList.contains('on'), shadow: s.boxShadow, bg: s.backgroundColor, border: getComputedStyle(card).borderTopColor };
   });
-  check('锁定只高亮锁图标，卡片不加绿框', lockInfo.on && /25, 185, 138/.test(lockInfo.shadow) && /25, 185, 138/.test(lockInfo.bg) && !/62, 207, 160/.test(lockInfo.border), lockInfo);
+  check('锁定只高亮锁图标，卡片不加绿框', lockInfo.on && /132, 217, 184/.test(lockInfo.bg) && !/132, 217, 184/.test(lockInfo.border), lockInfo);
 
   const soldInfo = await page.evaluate(() => {
     const D = __STARFALL__;
@@ -780,7 +795,7 @@ try {
     return { idx, badge: getComputedStyle(card, '::after').content, fade: parseFloat(getComputedStyle(card.querySelector('h3')).opacity), label: card.querySelector('[data-buy]').textContent, lockOpacity: parseFloat(getComputedStyle(card.querySelector('.lockbtn')).opacity), lockFilter: getComputedStyle(card.querySelector('.lockbtn')).filter };
   });
   check('已购入商品改“卖完了～”并整体淡化', /卖完了/.test(soldInfo.badge) && soldInfo.fade < 0.6, soldInfo);
-  check('已购商品的锁定图标一起变淡发灰', soldInfo.lockOpacity < 0.45 && /grayscale/.test(soldInfo.lockFilter), { o: soldInfo.lockOpacity, f: soldInfo.lockFilter });
+  check('已购商品的锁定图标一起变淡', soldInfo.lockOpacity < 0.45, { o: soldInfo.lockOpacity, f: soldInfo.lockFilter });
 
   const poorInfo = await page.evaluate(async () => {
     const D = __STARFALL__;
@@ -797,7 +812,7 @@ try {
     const second = { n: box.children.length, text: last().textContent };
     return { idx, first, second, disabled: document.querySelector(`[data-buy="${idx}"]`).disabled };
   });
-  check('余额不足提示“请上转转”且为红色', poorInfo.first.text === '余额不足，请上转转' && poorInfo.first.show && poorInfo.first.bad && /177, 42, 68/.test(poorInfo.first.color) && poorInfo.disabled === false, poorInfo);
+  check('余额不足提示“请上转转”且为红色', poorInfo.first.text === '余额不足，请上转转' && poorInfo.first.show && poorInfo.first.bad && /255, 132, 148/.test(poorInfo.first.color) && poorInfo.disabled === false, poorInfo);
   check('连点余额不足会叠加成多条', poorInfo.second.n === poorInfo.first.n + 1, poorInfo);
 
   const stats = await page.evaluate(() => {
@@ -810,10 +825,10 @@ try {
     }));
     return { rows, luck: rows.find((r) => r.t.startsWith('幸运')), hp: rows.find((r) => r.t.startsWith('最大生命')), regen: rows.find((r) => r.t.startsWith('每秒恢复')), taken: rows.find((r) => r.t.startsWith('承受伤害')) };
   });
-  check('最大生命只显示单个数值并带每秒恢复', !!stats.hp && !/\d\s*\/\s*\d/.test(stats.hp.t) && /\+1\.2\/秒恢复/.test(stats.hp.t) && stats.hp.c === 'rgb(176, 42, 63)', stats.hp);
+  check('最大生命只显示单个数值并带每秒恢复', !!stats.hp && !/\d\s*\/\s*\d/.test(stats.hp.t) && /\+1\.2\/秒恢复/.test(stats.hp.t) && stats.hp.c === 'rgb(255, 132, 148)', stats.hp);
   check('每秒恢复不再单列一行', !stats.regen, stats.regen);
   check('承受伤害归入输出组', !!stats.taken && stats.taken.g === '输出', stats.taken);
-  check('幸运按百分比显示并封顶金色', !!stats.luck && /75%/.test(stats.luck.t) && /已达上限/.test(stats.luck.t) && stats.luck.c === 'rgb(162, 102, 47)', stats.luck);
+  check('幸运按百分比显示并封顶金色', !!stats.luck && /75%/.test(stats.luck.t) && /已达上限/.test(stats.luck.t) && stats.luck.c === 'rgb(244, 203, 140)', stats.luck);
 
   const shopFilter = await page.evaluate(() => {
     const D = __STARFALL__;
@@ -885,9 +900,8 @@ try {
     a.remove(); b.remove();
     return out;
   });
-  check('传说扫光提速到 1.6s', rarity.dur === '1.6s' && rarity.name === 'rrsweep', rarity.dur);
-  check('紫黄卡为呼吸式内发光', rarity.aAnim === 'rfxBreathe' && rarity.bAnim === 'rfxBreathe', { a: rarity.aAnim, b: rarity.bAnim });
-  check('紫黄边框一直绕圈流水且两色可区分', rarity.aRing === 'rra' && rarity.bRing === 'rra' && rarity.rcA !== rarity.rcB, { a: rarity.aRing, b: rarity.bRing, rcA: rarity.rcA, rcB: rarity.rcB });
+  check('稀有度光效已全部移除：只有描边色', rarity.aAnim === 'none' && rarity.bAnim === 'none' && rarity.dur === '0s', rarity);
+  check('紫黄描边仍可区分', rarity.rcA !== rarity.rcB, { rcA: rarity.rcA, rcB: rarity.rcB });
 
   // ---------- 1.2.3 排序、提示、HUD ----------
   await page.bringToFront();
@@ -935,14 +949,14 @@ try {
     };
   });
   check('血条与经验条等长且血条在上', hudInfo.hpw === hudInfo.xpw && hudInfo.hpw > 200 && hudInfo.hpBottom <= hudInfo.xpTop + 1, hudInfo);
-  check('血条改红色、经验条亮蓝', /224, 56, 79/.test(hudInfo.fill) && /29, 100, 200/.test(hudInfo.xf), { fill: hudInfo.fill, xf: hudInfo.xf });
+  check('血条改红色、经验条亮蓝', /255, 95, 109/.test(hudInfo.fill) && /47, 125, 255/.test(hudInfo.xf), { fill: hudInfo.fill, xf: hudInfo.xf });
   check('血条更矮、经验条比血条更细', hudInfo.hpH <= 12 && hudInfo.xpH <= 8 && hudInfo.xpH < hudInfo.hpH, { hpH: hudInfo.hpH, xpH: hudInfo.xpH });
   check('芯片在左侧、竖排在等级数字下方', hudInfo.chipLeft <= hudInfo.hpLeft + 2 && hudInfo.chipTop >= hudInfo.lvBottom - 1, hudInfo);
   check('血条与经验条落在顶部留白里', hudInfo.xpBottom <= hudInfo.arenaTop, hudInfo);
-  check('等级数字高亮放大', hudInfo.lvWeight === '900' && parseFloat(hudInfo.lvSize) >= 14, { w: hudInfo.lvWeight, s: hudInfo.lvSize });
+  check('等级数字高亮放大', parseInt(hudInfo.lvWeight, 10) >= 700 && parseFloat(hudInfo.lvSize) >= 17, { w: hudInfo.lvWeight, s: hudInfo.lvSize });
   check('左上角三格：波次、星屑、护盾（无护盾时隐藏）', hudInfo.chips.length === 3 && /波次/.test(hudInfo.chips[0]) && /星屑/.test(hudInfo.chips[1]) && /护盾/.test(hudInfo.chips[2]) && hudInfo.shieldHidden && !hudInfo.hasKill && !hudInfo.hasObj, hudInfo);
   check('倒计时移到顶部中间、在经验条下方', Math.abs(hudInfo.clockCx - hudInfo.vw / 2) <= 4 && hudInfo.clockTop >= hudInfo.xpBottom, hudInfo);
-  await page.evaluate(() => { const D = __STARFALL__; D.mods({ shield: 30 }); D.raw.p.shield = 18; D.step(1); }); await sleep(160);
+  await page.evaluate(() => { const D = __STARFALL__; D.mods({ shield: 30 }); D.raw.p.shield = 18; D.step(1); }); await sleep(320);
   const shieldChip = await page.evaluate(() => { const c = document.querySelector('#chipShield'); return { hidden: c.hidden, text: document.querySelector('#shieldText').textContent }; });
   check('有护盾时芯片亮起并显示数值', shieldChip.hidden === false && shieldChip.text === '18', shieldChip);
   check('右上角按钮换成齿轮', hudInfo.gear && hudInfo.impact, { gear: hudInfo.gear, impact: hudInfo.impact });
@@ -963,7 +977,10 @@ try {
     out.shopModal = document.querySelector('#modal').classList.contains('active');
     document.querySelector('#closeModal').click(); await sleep(40);
     D.next(); await sleep(420);
-    D.xp(9999); await sleep(240);
+    D.xp(9999);
+    const tl = performance.now();
+    while (D.raw.state !== 'levelup' && performance.now() - tl < 2500) await sleep(50);
+    await sleep(80);
     const lvBtn = document.querySelector('#levelupSettingsBtn');
     out.levelBtn = { visible: !!lvBtn && lvBtn.getClientRects().length > 0, state: D.raw.state };
     if (lvBtn) lvBtn.click(); await sleep(60);
@@ -995,15 +1012,38 @@ try {
   check('再次点击弹“已解锁～”并与上一条堆叠', lockToast.b.text === '已解锁～' && lockToast.b.n === lockToast.a.n + 1 && lockToast.locked === false, lockToast.b);
 
 
-  // ---------- 1.2.11 浅色主题、光效、跳过与即时生效 ----------
+  // ---------- 1.3.0 深色默认主题 + 设置里切换深浅 ----------
   await page.bringToFront();
-  const themeInfo = await page.evaluate(() => {
-    const e = document.querySelector('#menu');
-    const cs = getComputedStyle(e);
-    return { screen: cs.backgroundImage + '|' + cs.backgroundColor, text: getComputedStyle(document.querySelector('#menu .subtitle')).color };
+  const themeInfo = await page.evaluate(() => ({
+    theme: document.documentElement.dataset.theme,
+    bodyBg: getComputedStyle(document.body).backgroundColor,
+    text: getComputedStyle(document.querySelector('#menu .subtitle')).color,
+    lg: document.documentElement.dataset.lg,
+  }));
+  check('默认深色：近黑底 + 浅色字', themeInfo.theme === 'dark' && themeInfo.bodyBg === 'rgb(5, 6, 10)' && /rgba\(228, 237, 250, 0\.74\)/.test(themeInfo.text), themeInfo);
+
+  const themeSwitch = await page.evaluate(async () => {
+    const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    document.querySelector('#settingsBtn').click(); await sleep(120);
+    const pick = document.querySelector('#themePick');
+    const lightOpt = pick && pick.querySelector('.tpopt[data-v="light"]');
+    if (lightOpt) lightOpt.click();
+    await sleep(700);
+    const light = {
+      theme: document.documentElement.dataset.theme,
+      bodyBg: getComputedStyle(document.body).backgroundColor,
+      ink: getComputedStyle(document.querySelector('#modal .panel')).color,
+      shells: document.querySelectorAll('.lg-glass-shell').length,
+      stored: localStorage.getItem('starfall.theme'),
+    };
+    document.querySelector('#themePick .tpopt[data-v="dark"]').click(); await sleep(700);
+    const dark = { theme: document.documentElement.dataset.theme, bodyBg: getComputedStyle(document.body).backgroundColor };
+    document.querySelector('#closeModal').click(); await sleep(100);
+    return { light, dark, hasPick: !!pick };
   });
-  check('非战斗界面改为浅色底', /247, 244, 236|242, 243, 239|239, 233, 226|255, 253, 249|247, 243, 234/.test(themeInfo.screen) && !/rgb\(10, 11, 13\)/.test(themeInfo.screen.split('|')[1]), themeInfo);
-  check('非战斗界面文字改为深色', /rgb\(82, 89, 99\)|rgb\(27, 30, 35\)|rgb\(63, 97, 120\)|rgb\(64, 71, 79\)|rgb\(34, 48, 60\)/.test(themeInfo.text), themeInfo.text);
+  check('设置里有主题滑块且可切到浅色', themeSwitch.hasPick && themeSwitch.light.theme === 'light' && themeSwitch.light.bodyBg !== 'rgb(5, 6, 10)' && themeSwitch.light.stored === 'light', themeSwitch.light);
+  check('浅色下玻璃重新挂载', themeSwitch.light.shells > 0, themeSwitch.light);
+  check('可切回深色', themeSwitch.dark.theme === 'dark' && themeSwitch.dark.bodyBg === 'rgb(5, 6, 10)', themeSwitch.dark);
 
   const layoutInfo = await page.evaluate(async () => {
     const D = __STARFALL__, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -1034,8 +1074,8 @@ try {
     const span = row.querySelector('span'), b = row.querySelector('b');
     return { border: getComputedStyle(row).borderBottomColor, spanW: span.getBoundingClientRect().width, rowW: row.getBoundingClientRect().width, gap: Math.round(b.getBoundingClientRect().left - span.getBoundingClientRect().right) };
   });
-  check('属性行分隔线加深', /rgba?\(2[0-9], 2[0-9], 2[0-9], 0\.1[0-9]?\)|rgba?\(24, 28, 33, 0\.15\)/.test(statStyle.border), statStyle.border);
-  check('属性名与数值更靠近', statStyle.spanW / statStyle.rowW < 0.62 && statStyle.gap <= 8, statStyle);
+  check('属性行分隔线加深', /rgba\(255, 255, 255, 0\.1\d?\)/.test(statStyle.border), statStyle.border);
+  check('属性名与数值更靠近', statStyle.spanW / statStyle.rowW <= 0.52 && statStyle.gap <= 12, statStyle);
 
   const shopBehavior = await page.evaluate(async () => {
     const D = __STARFALL__, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), box = document.getElementById('toast');

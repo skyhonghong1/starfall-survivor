@@ -39,8 +39,8 @@ jobs:
       - name: Resolve version from tag
         run: |
           set -e
-          PAGE_VER=$(sed -n "s/.*const VERSION='\([^']*\)'.*/\1/p" index.html | head -1)
-          if [ -z "$PAGE_VER" ]; then echo "index.html 里找不到 const VERSION"; exit 1; fi
+          PAGE_VER=$(sed -n "s/.*const VERSION='\([^']*\)'.*/\1/p" js/game.js | head -1)
+          if [ -z "$PAGE_VER" ]; then echo "js/game.js 里找不到 const VERSION"; exit 1; fi
           if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
             VER="${GITHUB_REF_NAME#v}"
             if [ "$VER" != "$PAGE_VER" ]; then

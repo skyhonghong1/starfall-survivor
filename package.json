@@ -1,7 +1,7 @@
 {
   "name": "starfall-survivor",
   "private": true,
-  "description": "星屑幸存者：单文件横屏肉鸽，仓库内回归测试",
+  "description": "星屑幸存者：横屏肉鸽（多文件工程），仓库内回归测试",
   "type": "module",
   "scripts": {
     "test": "node tests/run.mjs",

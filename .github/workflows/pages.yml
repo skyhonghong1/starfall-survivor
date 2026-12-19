@@ -37,8 +37,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - name: Prepare only the playable file
-        run: mkdir -p _site && cp index.html _site/index.html
+      - name: Prepare playable site
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          cp -r css js _site/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
