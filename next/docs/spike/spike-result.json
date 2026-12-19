@@ -1,0 +1,66 @@
+{
+  "webgl2": true,
+  "glassReady": 3,
+  "glassHosts": 3,
+  "consoleErrors": [],
+  "glassCard": {
+    "edge8px": {
+      "mean": 122.93,
+      "max": 241.7
+    },
+    "edge1px": {
+      "mean": 142.35,
+      "max": 241.7
+    },
+    "core": {
+      "mean": 13.83,
+      "max": 21.7
+    },
+    "whole": {
+      "mean": 39.47,
+      "max": 241.7
+    }
+  },
+  "frostedCSS": {
+    "edge8px": {
+      "mean": 116.21,
+      "max": 167.3
+    },
+    "core": {
+      "mean": 118.5,
+      "max": 166.7
+    },
+    "whole": {
+      "mean": 114.5,
+      "max": 232
+    }
+  },
+  "glassPill": {
+    "edge8px": {
+      "mean": 86.67,
+      "max": 224
+    },
+    "core": {
+      "mean": 87.49,
+      "max": 232
+    },
+    "whole": {
+      "mean": 77.38,
+      "max": 239.7
+    }
+  },
+  "glassButton": {
+    "edge8px": {
+      "mean": 90.6,
+      "max": 225
+    },
+    "core": {
+      "mean": 56.65,
+      "max": 144.7
+    },
+    "whole": {
+      "mean": 64.59,
+      "max": 241.7
+    }
+  }
+}
