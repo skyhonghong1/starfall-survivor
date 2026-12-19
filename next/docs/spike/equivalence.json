@@ -1,0 +1,1863 @@
+{
+ "report": {
+  "checkpoints": 28,
+  "diffs": 0,
+  "errors": {
+   "legacy": [],
+   "next": []
+  },
+  "detail": []
+ },
+ "legacy": [
+  {
+   "label": "start",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 1,
+    "time": 0,
+    "kills": 0,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 0,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 0,
+    "bullets": 0,
+    "drops": 0,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "step90",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 1,
+    "time": 1.4999999999999996,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 0,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 0,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "killAll",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 1,
+    "time": 1.4999999999999996,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 0,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 0,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "step90b",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 1,
+    "time": 2.9999999999999942,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 0,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 2,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "wave5",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 2.9999999999999942,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 0,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 0,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "wave5+120",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 4.999999999999988,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 0,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 3,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "hurt7",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 4.999999999999988,
+    "kills": 1,
+    "hp": 118,
+    "maxHp": 125,
+    "coins": 0,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 3,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "coins",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 4.999999999999988,
+    "kills": 1,
+    "hp": 118,
+    "maxHp": 125,
+    "coins": 9999,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 3,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "step60",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 5.999999999999984,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 9999,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 4,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "snapA",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 5.999999999999984,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 9999,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 4,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "choose0",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 5.999999999999984,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 9999,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 4,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "afterChoose",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 9999,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "snapB",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 9999,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "skipToShop",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 9999,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "rich",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "buy0",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "reroll",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "buy1",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "merge0",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "recycle0",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "afterShopOps",
+   "snap": {
+    "version": "1.2.12",
+    "state": "shop",
+    "wave": 5,
+    "time": 6.516666666666649,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 0,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "snapC",
+   "snap": {
+    "version": "1.2.12",
+    "state": "shop",
+    "wave": 5,
+    "time": 6.516666666666649,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 0,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "nextWave",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 6,
+    "time": 6.516666666666649,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 0,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "wave2",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 6,
+    "time": 8.51666666666667,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 2,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "snapD",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 6,
+    "time": 8.51666666666667,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 2,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "boss1",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 6,
+    "time": 8.51666666666667,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 3,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "boss60",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 6,
+    "time": 9.516666666666719,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 4,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "snapE",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 6,
+    "time": 9.516666666666719,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 4,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  }
+ ],
+ "next": [
+  {
+   "label": "start",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 1,
+    "time": 0,
+    "kills": 0,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 0,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 0,
+    "bullets": 0,
+    "drops": 0,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "step90",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 1,
+    "time": 1.4999999999999996,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 0,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 0,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "killAll",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 1,
+    "time": 1.4999999999999996,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 0,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 0,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "step90b",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 1,
+    "time": 2.9999999999999942,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 0,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 2,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "wave5",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 2.9999999999999942,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 0,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 0,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "wave5+120",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 4.999999999999988,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 0,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 3,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "hurt7",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 4.999999999999988,
+    "kills": 1,
+    "hp": 118,
+    "maxHp": 125,
+    "coins": 0,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 3,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "coins",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 4.999999999999988,
+    "kills": 1,
+    "hp": 118,
+    "maxHp": 125,
+    "coins": 9999,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 3,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "step60",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 5.999999999999984,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 9999,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 4,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "snapA",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 5.999999999999984,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 9999,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 4,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "choose0",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 5.999999999999984,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 9999,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 4,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "afterChoose",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 9999,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "snapB",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 9999,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "skipToShop",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 9999,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "rich",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "buy0",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "reroll",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "buy1",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "merge0",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "recycle0",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 5,
+    "time": 6.499999999999982,
+    "kills": 1,
+    "hp": 110.4,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 5,
+    "bullets": 1,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "afterShopOps",
+   "snap": {
+    "version": "1.2.12",
+    "state": "shop",
+    "wave": 5,
+    "time": 6.516666666666649,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 0,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "snapC",
+   "snap": {
+    "version": "1.2.12",
+    "state": "shop",
+    "wave": 5,
+    "time": 6.516666666666649,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 0,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "nextWave",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 6,
+    "time": 6.516666666666649,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 0,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "wave2",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 6,
+    "time": 8.51666666666667,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 2,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "snapD",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 6,
+    "time": 8.51666666666667,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 2,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "boss1",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 6,
+    "time": 8.51666666666667,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 3,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "boss60",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 6,
+    "time": 9.516666666666719,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 4,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  },
+  {
+   "label": "snapE",
+   "snap": {
+    "version": "1.2.12",
+    "state": "playing",
+    "wave": 6,
+    "time": 9.516666666666719,
+    "kills": 1,
+    "hp": 125,
+    "maxHp": 125,
+    "coins": 109998,
+    "level": 1,
+    "pendingLevels": 0,
+    "weapons": [
+     {
+      "id": "pulse",
+      "tier": 0
+     }
+    ],
+    "items": {},
+    "enemies": 4,
+    "bullets": 0,
+    "drops": 1,
+    "lowFx": false,
+    "content": {
+     "heroes": 6,
+     "weapons": 12,
+     "items": 42,
+     "upgrades": 23,
+     "enemies": 10
+    }
+   }
+  }
+ ]
+}

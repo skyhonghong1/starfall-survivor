@@ -5,8 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b --noEmit false || true; vite build",
-    "preview": "vite preview"
+    "build": "vite build",
+    "preview": "vite preview",
+    "test:spike": "node tests/spike-glass.mjs",
+    "test:live": "node tests/spike-live.mjs",
+    "test:smoke": "node tests/smoke.mjs",
+    "test:equiv": "node tests/equivalence.mjs",
+    "shots": "node tests/shots.mjs",
+    "extract:legacy": "node scripts/extract-legacy.mjs",
+    "extract:sprites": "node scripts/extract-sprites.mjs"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.1",
@@ -27,6 +34,7 @@
     "@vitejs/plugin-react": "^6.3.1",
     "playwright": "^1.66.1",
     "pngjs": "^7.0.0",
+    "shadcn": "^4.24.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",

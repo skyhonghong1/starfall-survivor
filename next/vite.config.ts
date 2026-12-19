@@ -7,6 +7,6 @@ import path from 'node:path'
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss(), viteSingleFile()],
-  resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
+  resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
   build: { target: 'es2022', cssCodeSplit: false, assetsInlineLimit: 100000000, chunkSizeWarningLimit: 8192 },
 })
