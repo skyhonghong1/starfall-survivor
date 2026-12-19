@@ -150,7 +150,7 @@ try {
     await levels();
     check('连续升级全部结算', snap().state === 'playing' && snap().pendingLevels === 0 && snap().level > oldLevel, snap());
 
-    D.skipWave(); await settle(); await levels();
+    await toShop();
     check('第 1 波进入商店', snap().state === 'shop' && snap().wave === 1, snap());
     D.coins(10000);
 
@@ -170,9 +170,9 @@ try {
 
     D.next(); await settle();
     check('进入下一波', snap().state === 'playing' && snap().wave === 2, snap());
-    D.skipWave(); await settle(); await levels();
+    await toShop();
     check('锁定跨波保留', snap().state === 'shop' && G.shop.offers[1] && G.shop.offers[1].ref.id === lockedId && G.shop.offers[1].locked === true && G.shop.offers[1].cost === lockedCost && G.shop.offers.filter((o) => o.locked).length === 1, G.shop.offers.map((o) => [o.ref.id, o.locked]));
-    D.next(); await settle(); D.skipWave(); await settle(); await levels();
+    D.next(); await settle(); await toShop();
     check('再下一波仍然锁定', snap().state === 'shop' && G.shop.offers[1] && G.shop.offers[1].ref.id === lockedId && G.shop.offers[1].locked === true, G.shop.offers.map((o) => [o.ref.id, o.locked]));
     document.querySelector('[data-lock="1"]').click();
     check('解锁清掉标记', G.shop.offers[1].locked === false);
@@ -235,7 +235,7 @@ try {
 
     document.querySelector('#endlessBtn').click(); await settle();
     check('无尽模式继承构筑', snap().state === 'playing' && snap().wave === 21 && G.run.endless && G.p.weapons.length > 0, snap());
-    D.skipWave(); await settle(); await levels(); D.next(); await settle();
+    await toShop(); D.next(); await settle();
     check('无尽第 22 波', snap().state === 'playing' && snap().wave === 22, snap());
 
     D.god(false); G.p.invuln = 0; G.p.hp = 1; G.p.dodge = 0; G.p.shield = 0; D.hurt(10000); await settle();
@@ -251,7 +251,7 @@ try {
     D.start('voyager', 'normal'); D.god(true); await sleep(120);
     G.p.hp = Math.max(1, Math.round(G.p.maxHp * 0.2));
     check('波末前不是满血', G.p.hp < G.p.maxHp, { hp: G.p.hp, maxHp: G.p.maxHp });
-    D.skipWave(); await settle(); await levels();
+    await toShop();
     check('进商店前回满血', snap().state === 'shop' && G.p.hp === G.p.maxHp, { hp: G.p.hp, maxHp: G.p.maxHp });
     G.p.hp = Math.max(1, Math.round(G.p.maxHp * 0.3)); D.next(); await settle();
     check('每波开局满血', snap().state === 'playing' && snap().hp === snap().maxHp, { hp: snap().hp, maxHp: snap().maxHp });
