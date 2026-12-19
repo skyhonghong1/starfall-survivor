@@ -1,4 +1,4 @@
-name: Deploy single-file game to Pages
+name: Deploy game to Pages
 
 on:
   push:

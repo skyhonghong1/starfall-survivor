@@ -6,9 +6,9 @@
 
 ## 直接游玩
 
-- **单文件网页**：下载根目录的 [`index.html`](index.html)，用手机 Chrome / Edge 横屏打开即可。图片、字体样式、代码与合成音效均已内嵌或程序化生成，无需联网。
+- **多文件网页**：下载整个仓库（`index.html` + `css/` + `js/` 保持相对路径），用手机 Chrome / Edge 横屏打开 `index.html` 即可。图片、字体样式、代码与合成音效均已内嵌或程序化生成，断网也能跑；只有 `css/`、`js/` 与 `index.html` 之间的相对路径不能拆开。
 - **GitHub Pages**：打开 [https://skyhonghong1.github.io/starfall-survivor/](https://skyhonghong1.github.io/starfall-survivor/) 即可游玩。推送到 `main` 后，`.github/workflows/pages.yml` 会自动部署。
-- **Android APK**：到 [Releases](https://github.com/skyhonghong1/starfall-survivor/releases/latest) 下载 `starfall-survivor-1.2.12.apk`（约 1.1 MB，Android 8.0 / API 26 及以上）。包内已内置同一份 `index.html`，安装后完全离线运行，不申请任何权限，也不联外网。从 1.0.6 起构建使用仓库 secrets 里的固定签名密钥，**新版本可以直接覆盖安装，不需要先卸载**；从 1.0.5 及更早版本升级时需卸载一次，因为旧包用的是每次构建都不同的临时 debug 证书。
+- **Android APK**：到 [Releases](https://github.com/skyhonghong1/starfall-survivor/releases/latest) 下载 `starfall-survivor-1.4.0.apk`（约 0.4 MB，Android 8.0 / API 26 及以上）。包内已内置同一份网页（`index.html` + `css/` + `js/`），安装后完全离线运行，不申请任何权限，也不联外网。从 1.0.6 起构建使用仓库 secrets 里的固定签名密钥，**新版本可以直接覆盖安装，不需要先卸载**；从 1.0.5 及更早版本升级时需卸载一次，因为旧包用的是每次构建都不同的临时 debug 证书。
 
 ## 操作
 
