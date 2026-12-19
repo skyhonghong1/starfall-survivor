@@ -1,6 +1,5 @@
 // 对比度检查：把每个静态界面里可见文字的 color 与它所在面板的底色合成后算 WCAG 对比度。
-// 玻璃面板本身是半透明 + 模糊，无法精确取背景，这里用面板玻璃色的等效底色（--glass-solid #0b1424）
-// 再叠一层屏幕辉光的最亮近似值，属于偏保守的估算；低于 4.5（大字 3.0）即报不达标。
+// 1.2.11 起非战斗界面改为浅色主题：兜底底色按米白 #f6f1e8 估算；低于 4.5（大字 3.0）即报不达标。
 import { launch } from './lib/browser.mjs';
 import { startServer } from './lib/server.mjs';
 
@@ -36,6 +35,7 @@ for (const [name, open] of Object.entries(SCENES)) {
     const lum = (c) => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
     // 从文本元素往上找最近的“有底色”的容器：渐变取各色标平均值，纯色取 backgroundColor
     const baseFor = (el) => {
+      if (el.closest('#hud')) return { r: 10, g: 11, b: 13 };
       let node = el;
       for (let i = 0; i < 7 && node && node !== document.body; i++, node = node.parentElement) {
         const cs = getComputedStyle(node);
@@ -45,7 +45,7 @@ for (const [name, open] of Object.entries(SCENES)) {
           // 半透明青色描边误当成纯青色底，得出 1.2 这种假阳性。
           const own = parse(cs.backgroundColor);
           const under = own && own.a > 0.3
-            ? { r: own.r * own.a + 11 * (1 - own.a), g: own.g * own.a + 20 * (1 - own.a), b: own.b * own.a + 36 * (1 - own.a) }
+            ? { r: own.r * own.a + 247 * (1 - own.a), g: own.g * own.a + 243 * (1 - own.a), b: own.b * own.a + 234 * (1 - own.a) }
             : { r: 11, g: 20, b: 36 };
           const cols = stops.map(parse).filter((c) => c && c.a > 0.02)
             .map((c) => ({ r: c.r * c.a + under.r * (1 - c.a), g: c.g * c.a + under.g * (1 - c.a), b: c.b * c.a + under.b * (1 - c.a) }));
@@ -57,11 +57,11 @@ for (const [name, open] of Object.entries(SCENES)) {
         const bg = parse(cs.backgroundColor);
         if (bg && bg.a > 0.3) {
           // 半透明底色再往下和面板底色合成一次
-          const under = { r: 13, g: 22, b: 40 };
+          const under = { r: 246, g: 241, b: 232 };
           return { r: bg.r * bg.a + under.r * (1 - bg.a), g: bg.g * bg.a + under.g * (1 - bg.a), b: bg.b * bg.a + under.b * (1 - bg.a) };
         }
       }
-      return { r: 13, g: 22, b: 40 };
+      return { r: 246, g: 241, b: 232 };
     };
     const out = [];
     const seen = new Set();

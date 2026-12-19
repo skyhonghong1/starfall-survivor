@@ -381,22 +381,22 @@ try {
     check('第二次刷新 4 而不是 5', /4/.test(txt()), txt());
     const priceOf = () => document.querySelector('#rerollBtn .price');
     const priceColor = () => { const e = priceOf(); return e ? getComputedStyle(e).color : ''; };
-    check('买得起时刷新费是商品同款金色', priceOf() && !priceOf().classList.contains('poor') && priceColor() === 'rgb(228, 190, 130)', { c: priceColor(), t: txt() });
+    check('买得起时刷新费是商品同款金色', priceOf() && !priceOf().classList.contains('poor') && priceColor() === 'rgb(162, 102, 47)', { c: priceColor(), t: txt() });
     D.coins(1 - G.p.coins); await sleep(120);
-    check('买不起时刷新费与买不起商品同为灰色', !!priceOf()?.classList.contains('poor') && priceColor() === 'rgb(139, 135, 128)' && !document.querySelector('#rerollBtn').disabled, { c: priceColor(), t: txt(), dis: document.querySelector('#rerollBtn').disabled });
+    check('买不起时刷新费与买不起商品同为灰色', !!priceOf()?.classList.contains('poor') && priceColor() === 'rgb(168, 164, 155)' && !document.querySelector('#rerollBtn').disabled, { c: priceColor(), t: txt(), dis: document.querySelector('#rerollBtn').disabled });
     const coinsBefore = G.p.coins, offersBefore = G.shop.offers.map((o) => o && o.ref.id).join('|');
     document.querySelector('#rerollBtn').click(); await sleep(90);
     const tnode = [...document.querySelectorAll('#toast .tmsg')].pop();
     check('余额不足点刷新弹出红字“余额不足，请上转转”且不扣费', !!tnode && tnode.textContent === '余额不足，请上转转' && tnode.classList.contains('bad') && G.p.coins === coinsBefore && G.shop.offers.map((o) => o && o.ref.id).join('|') === offersBefore, { t: tnode && tnode.textContent, coins: G.p.coins });
     D.coins(900 - G.p.coins); await sleep(120);
-    check('余额恢复后刷新费变回金色', priceOf() && !priceOf().classList.contains('poor') && priceColor() === 'rgb(228, 190, 130)', { c: priceColor() });
+    check('余额恢复后刷新费变回金色', priceOf() && !priceOf().classList.contains('poor') && priceColor() === 'rgb(162, 102, 47)', { c: priceColor() });
     G.p.damagePct = .25; G.p.speedPct = -.12; G.p.damageTaken = .1; D.coins(0); await sleep(20);
     const row = (n) => [...document.querySelectorAll('#shop .statpanel .statrow')].find((r) => r.querySelector('span').textContent === n);
     const col = (n) => { const b = row(n)?.querySelector('b'); return b ? getComputedStyle(b).color : ''; };
-    check('正数属性显示红色', row('伤害')?.querySelector('b').classList.contains('pos') && col('伤害') === 'rgb(232, 80, 107)', { cls: row('伤害')?.querySelector('b').className, c: col('伤害') });
-    check('移动速度数值为正也显示红色', row('移动速度')?.querySelector('b').classList.contains('pos') && col('移动速度') === 'rgb(232, 80, 107)', { c: col('移动速度'), t: row('移动速度')?.textContent });
+    check('正数属性显示红色', row('伤害')?.querySelector('b').classList.contains('pos') && col('伤害') === 'rgb(176, 42, 63)', { cls: row('伤害')?.querySelector('b').className, c: col('伤害') });
+    check('移动速度数值为正也显示红色', row('移动速度')?.querySelector('b').classList.contains('pos') && col('移动速度') === 'rgb(176, 42, 63)', { c: col('移动速度'), t: row('移动速度')?.textContent });
     G.p.damagePct = -.25; D.coins(0); await sleep(120);
-    check('负数属性显示绿色', row('伤害')?.querySelector('b').classList.contains('neg') && col('伤害') === 'rgb(111, 168, 148)', { c: col('伤害'), t: row('伤害')?.textContent });
+    check('负数属性显示绿色', row('伤害')?.querySelector('b').classList.contains('neg') && col('伤害') === 'rgb(47, 122, 102)', { c: col('伤害'), t: row('伤害')?.textContent });
     check('移速合并成一行', !row('移速加成') && /^\d+/.test(row('移动速度')?.textContent.replace('移动速度', '') || ''));
     G.p.damagePct = 0; G.p.speedPct = 0; G.p.damageTaken = 0;
     G.p.weapons = ['pulse', 'smg', 'shotgun', 'rail'].map((id) => ({ id, tier: 0, cooldown: 0, angle: 0 }));
@@ -750,7 +750,7 @@ try {
     const s = getComputedStyle(btn);
     return { on: btn.classList.contains('on'), shadow: s.boxShadow, bg: s.backgroundColor, border: getComputedStyle(card).borderTopColor };
   });
-  check('锁定只高亮锁图标，卡片不加绿框', lockInfo.on && /62, 207, 160/.test(lockInfo.shadow) && /62, 207, 160/.test(lockInfo.bg) && !/62, 207, 160/.test(lockInfo.border), lockInfo);
+  check('锁定只高亮锁图标，卡片不加绿框', lockInfo.on && /25, 185, 138/.test(lockInfo.shadow) && /25, 185, 138/.test(lockInfo.bg) && !/62, 207, 160/.test(lockInfo.border), lockInfo);
 
   const soldInfo = await page.evaluate(() => {
     const D = __STARFALL__;
@@ -777,7 +777,7 @@ try {
     const second = { n: box.children.length, text: last().textContent };
     return { idx, first, second, disabled: document.querySelector(`[data-buy="${idx}"]`).disabled };
   });
-  check('余额不足提示“请上转转”且为红色', poorInfo.first.text === '余额不足，请上转转' && poorInfo.first.show && poorInfo.first.bad && /213, 167, 177/.test(poorInfo.first.color) && poorInfo.disabled === false, poorInfo);
+  check('余额不足提示“请上转转”且为红色', poorInfo.first.text === '余额不足，请上转转' && poorInfo.first.show && poorInfo.first.bad && /177, 42, 68/.test(poorInfo.first.color) && poorInfo.disabled === false, poorInfo);
   check('连点余额不足会叠加成多条', poorInfo.second.n === poorInfo.first.n + 1, poorInfo);
 
   const stats = await page.evaluate(() => {
@@ -790,10 +790,10 @@ try {
     }));
     return { rows, luck: rows.find((r) => r.t.startsWith('幸运')), hp: rows.find((r) => r.t.startsWith('最大生命')), regen: rows.find((r) => r.t.startsWith('每秒恢复')), taken: rows.find((r) => r.t.startsWith('承受伤害')) };
   });
-  check('最大生命只显示单个数值并带每秒恢复', !!stats.hp && !/\d\s*\/\s*\d/.test(stats.hp.t) && /\+1\.2\/秒恢复/.test(stats.hp.t) && stats.hp.c === 'rgb(232, 80, 107)', stats.hp);
+  check('最大生命只显示单个数值并带每秒恢复', !!stats.hp && !/\d\s*\/\s*\d/.test(stats.hp.t) && /\+1\.2\/秒恢复/.test(stats.hp.t) && stats.hp.c === 'rgb(176, 42, 63)', stats.hp);
   check('每秒恢复不再单列一行', !stats.regen, stats.regen);
   check('承受伤害归入输出组', !!stats.taken && stats.taken.g === '输出', stats.taken);
-  check('幸运按百分比显示并封顶金色', !!stats.luck && /75%/.test(stats.luck.t) && /已达上限/.test(stats.luck.t) && stats.luck.c === 'rgb(228, 190, 130)', stats.luck);
+  check('幸运按百分比显示并封顶金色', !!stats.luck && /75%/.test(stats.luck.t) && /已达上限/.test(stats.luck.t) && stats.luck.c === 'rgb(162, 102, 47)', stats.luck);
 
   const shopFilter = await page.evaluate(() => {
     const D = __STARFALL__;
@@ -854,13 +854,20 @@ try {
   const rarity = await page.evaluate(() => {
     const mk = (cls) => { const d = document.createElement('div'); d.className = 'shopitem ' + cls; d.innerHTML = '<i class="rfx"></i>'; document.body.append(d); return d; };
     const a = mk('rr3 glow-on'); const b = mk('rr2 glow-on');
-    const sweep = getComputedStyle(a.querySelector('.rfx'), '::after');
-    const out = { leg: getComputedStyle(a).boxShadow, epic: getComputedStyle(b).boxShadow, dur: sweep.animationDuration, name: sweep.animationName };
+    const ra = a.querySelector('.rfx'), rb = b.querySelector('.rfx');
+    const sweep = getComputedStyle(ra, '::after');
+    const out = {
+      dur: sweep.animationDuration, name: sweep.animationName,
+      aAnim: getComputedStyle(ra).animationName, bAnim: getComputedStyle(rb).animationName,
+      aRing: getComputedStyle(ra, '::before').animationName, bRing: getComputedStyle(rb, '::before').animationName,
+      rcA: getComputedStyle(a).getPropertyValue('--rc').trim(), rcB: getComputedStyle(b).getPropertyValue('--rc').trim(),
+    };
     a.remove(); b.remove();
     return out;
   });
   check('传说扫光提速到 1.6s', rarity.dur === '1.6s' && rarity.name === 'rrsweep', rarity.dur);
-  check('传说金边明显强于史诗紫边（均已改为向内发光）', /34px/.test(rarity.leg) && /1\.5px/.test(rarity.leg) && /inset/.test(rarity.leg) && /inset/.test(rarity.epic) && !/34px/.test(rarity.epic), { leg: rarity.leg, epic: rarity.epic });
+  check('紫黄卡为呼吸式内发光', rarity.aAnim === 'rfxBreathe' && rarity.bAnim === 'rfxBreathe', { a: rarity.aAnim, b: rarity.bAnim });
+  check('紫黄边框一直绕圈流水且两色可区分', rarity.aRing === 'rra' && rarity.bRing === 'rra' && rarity.rcA !== rarity.rcB, { a: rarity.aRing, b: rarity.bRing, rcA: rarity.rcA, rcB: rarity.rcB });
 
   // ---------- 1.2.3 排序、提示、HUD ----------
   await page.bringToFront();
@@ -927,9 +934,11 @@ try {
     out.byBtn = { state: D.raw.state, modal: document.querySelector('#modal').classList.contains('active') };
     document.querySelector('#closeModal').click(); await sleep(60);
     D.resume(); await sleep(60);
-    D.skipWave(); await sleep(300);
+    D.skipWave();
+    const t0 = performance.now();
+    while (D.raw.state === 'playing' && performance.now() - t0 < 2500) await sleep(16);
     const shopBtn = document.querySelector('#shopSettingsBtn');
-    out.shopBtn = { visible: !!shopBtn && shopBtn.getClientRects().length > 0, state: D.raw.state };
+    out.shopBtn = { visible: !!shopBtn && shopBtn.getClientRects().length > 0, state: D.raw.state, er: D.raw.run.endRequested, wt: Math.round(D.raw.run.waveTime), waited: Math.round(performance.now() - t0) };
     shopBtn.click(); await sleep(60);
     out.shopModal = document.querySelector('#modal').classList.contains('active');
     document.querySelector('#closeModal').click(); await sleep(40);
@@ -964,6 +973,92 @@ try {
   });
   check('锁定弹出“已锁定商品”提示', /已锁定商品/.test(lockToast.a.text) && lockToast.a.text.includes(lockToast.name), lockToast.a);
   check('再次点击弹“已解锁～”并与上一条堆叠', lockToast.b.text === '已解锁～' && lockToast.b.n === lockToast.a.n + 1 && lockToast.locked === false, lockToast.b);
+
+
+  // ---------- 1.2.11 浅色主题、光效、跳过与即时生效 ----------
+  await page.bringToFront();
+  const themeInfo = await page.evaluate(() => {
+    const e = document.querySelector('#menu');
+    const cs = getComputedStyle(e);
+    return { screen: cs.backgroundImage + '|' + cs.backgroundColor, text: getComputedStyle(document.querySelector('#menu .subtitle')).color };
+  });
+  check('非战斗界面改为浅色底', /255, 253, 249|247, 243, 234|238, 231, 218|245, 241, 232/.test(themeInfo.screen) && !/rgb\(10, 11, 13\)/.test(themeInfo.screen.split('|')[1]), themeInfo);
+  check('非战斗界面文字改为深色', /rgb\(82, 89, 99\)|rgb\(27, 30, 35\)|rgb\(63, 97, 120\)/.test(themeInfo.text), themeInfo.text);
+
+  const layoutInfo = await page.evaluate(async () => {
+    const D = __STARFALL__, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    D.start('voyager', 'normal'); D.god(true); D.xp(9999); await sleep(280);
+    const r = (el) => el.getBoundingClientRect();
+    const panel = r(document.querySelector('#levelup .panel'));
+    const stat = r(document.querySelector('#levelup .lvstats'));
+    const pause = r(document.querySelector('#pauseBtn')), speed = r(document.querySelector('#speedBtn'));
+    const skipShop = r(document.querySelector('#skipShopBtn')), skipLv = r(document.querySelector('#skipLvBtn'));
+    return {
+      state: D.raw.state,
+      panelCx: Math.round(panel.left + panel.width / 2), vw: innerWidth,
+      statRight: Math.round(stat.right), panelLeft: Math.round(panel.left), statW: Math.round(stat.width),
+      gearTop: Math.round(pause.top), speedTop: Math.round(speed.top),
+      skipShopTop: Math.round(skipShop.top), skipLvTop: Math.round(skipLv.top),
+      skipLvText: document.querySelector('#skipLvBtn').textContent,
+    };
+  });
+  check('升级页版式回到居中且属性面板在左侧不遮挡', layoutInfo.state === 'levelup' && Math.abs(layoutInfo.panelCx - layoutInfo.vw / 2) <= 3 && layoutInfo.statRight <= layoutInfo.panelLeft && layoutInfo.statW <= 200, layoutInfo);
+  check('右侧按钮从上到下：设置、倍速、跳过商店、跳过升级', layoutInfo.gearTop < layoutInfo.speedTop && layoutInfo.speedTop < layoutInfo.skipShopTop && layoutInfo.skipShopTop < layoutInfo.skipLvTop, layoutInfo);
+  check('跳过升级按钮带未选次数', /跳过升级\(\d+\)/.test(layoutInfo.skipLvText), layoutInfo.skipLvText);
+
+  const statStyle = await page.evaluate(async () => {
+    const D = __STARFALL__, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    while (D.raw.state === 'levelup') { D.choose(0); await sleep(20); if (D.gainOpen()) D.gainClose(); await sleep(20); }
+    if (D.raw.state !== 'shop') { D.skipWave(); await sleep(400); while (D.raw.state === 'levelup') { D.choose(0); await sleep(20); if (D.gainOpen()) D.gainClose(); } }
+    const row = document.querySelector('#shop .statpanel .statrow');
+    const span = row.querySelector('span'), b = row.querySelector('b');
+    return { border: getComputedStyle(row).borderBottomColor, spanW: span.getBoundingClientRect().width, rowW: row.getBoundingClientRect().width, gap: Math.round(b.getBoundingClientRect().left - span.getBoundingClientRect().right) };
+  });
+  check('属性行分隔线加深', /rgba?\(2[0-9], 2[0-9], 2[0-9], 0\.1[0-9]?\)|rgba?\(24, 28, 33, 0\.15\)/.test(statStyle.border), statStyle.border);
+  check('属性名与数值更靠近', statStyle.spanW / statStyle.rowW < 0.62 && statStyle.gap <= 8, statStyle);
+
+  const shopBehavior = await page.evaluate(async () => {
+    const D = __STARFALL__, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), box = document.getElementById('toast');
+    box.innerHTML = '';
+    D.raw.p.coins = 0; D.reroll(); await sleep(80); box.innerHTML = '';
+    const idx = D.raw.shop.offers.findIndex((o) => o && !o.sold);
+    document.querySelector('#shopGrid .shopitem[data-slot="' + idx + '"]').click(); await sleep(60);
+    const afterCard = box.children.length;
+    document.querySelector('[data-buy="' + idx + '"]').click(); await sleep(60);
+    const afterBuy = box.children.length;
+    const delays = [...document.querySelectorAll('#shopGrid .shopitem')].map((e) => getComputedStyle(e).animationDelay);
+    const card = document.querySelector('#shopGrid .shopitem');
+    return { afterCard, afterBuy, delays, sm: getComputedStyle(card, '::before').backgroundImage };
+  });
+  check('点商品空白不再弹余额不足', shopBehavior.afterCard === 0, shopBehavior.afterCard);
+  check('点购买才弹余额不足', shopBehavior.afterBuy === 1, shopBehavior.afterBuy);
+  check('商品卡同时出现（无逐个延迟）', shopBehavior.delays.every((d) => parseFloat(d) === 0 || d === '0s'), shopBehavior.delays);
+  check('鼠标跟随白光已删除', shopBehavior.sm === 'none', shopBehavior.sm.slice(0, 60));
+
+  const skipInfo = await page.evaluate(async () => {
+    const D = __STARFALL__, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    D.start('voyager', 'normal'); D.god(true); await sleep(120);
+    document.querySelector('#skipLvBtn').click(); await sleep(60);
+    D.xp(9999); await sleep(260);
+    const label = document.querySelector('#skipLvBtn').textContent;
+    const stateWithSkip = D.raw.state, pend = D.raw.p.pendingLevels, w0 = D.raw.run.wave;
+    document.querySelector('#skipShopBtn').click();
+    const t0 = performance.now();
+    while (D.raw.run.wave === w0 && performance.now() - t0 < 2500) await sleep(16);
+    return { label, stateWithSkip, pend, w0, w1: D.raw.run.wave, state: D.raw.state, waited: Math.round(performance.now() - t0) };
+  });
+  check('跳过升级：不弹升级页且保留次数', skipInfo.stateWithSkip === 'playing' && skipInfo.pend > 0 && /跳过升级\(\d+\)/.test(skipInfo.label), skipInfo);
+  check('跳过商店：本波直接进下一波', skipInfo.w1 === skipInfo.w0 + 1 && skipInfo.state === 'playing', skipInfo);
+
+  const instant = await page.evaluate(async () => {
+    const D = __STARFALL__, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+    D.raw.run.skipLevelUp = false; D.start('voyager', 'normal'); D.god(true); D.xp(9999); await sleep(240);
+    const beforeRows = [...document.querySelectorAll('#levelup .lvstats .statrow')].map((r) => r.textContent).join('|');
+    D.choose(0); await sleep(80);
+    const afterRows = [...document.querySelectorAll('#levelup .lvstats .statrow')].map((r) => r.textContent).join('|');
+    return { changed: beforeRows !== afterRows, beforeLen: beforeRows.length, state: D.raw.state };
+  });
+  check('选完升级属性立即刷新', instant.changed && instant.beforeLen > 0, instant);
 
   // ---------- 密集波压力 ----------
   await page.bringToFront();
