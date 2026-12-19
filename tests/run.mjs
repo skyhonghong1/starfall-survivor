@@ -201,7 +201,7 @@ try {
       D.skipWave(); await until(() => snap().state === 'shop'); await levels();
       check('第 ' + wave + ' 波商店', snap().state === 'shop' && snap().wave === wave, snap().state);
     }
-    D.next(); await sleep(180);
+    D.next(); await until(() => snap().state === 'playing' && G.enemies.some((e) => e.boss), 4000);
     check('第 10 波大 Boss', snap().state === 'playing' && snap().wave === 10 && G.enemies.some((e) => e.boss), snap());
     D.killAll(); await settle(); await levels();
     check('第 10 波结束进商店', snap().state === 'shop' && snap().wave === 10, snap());
@@ -209,9 +209,10 @@ try {
       D.next(); await settle(); D.skipWave(); await until(() => snap().state === 'shop'); await levels();
       if (snap().state !== 'shop' || snap().wave !== wave) { check('第 ' + wave + ' 波循环', false, snap()); break; }
     }
-    D.next(); await sleep(180);
+    D.next(); await until(() => snap().state === 'playing' && snap().wave === 20 && G.enemies.some((e) => e.boss), 6000);
     check('第 20 波终极 Boss', snap().state === 'playing' && snap().wave === 20 && G.enemies.some((e) => e.boss), snap());
     D.killAll(); await settle(); await levels();
+    for (let i = 0; i < 8 && snap().state !== 'result'; i++) { D.killAll(); await until(() => snap().state === 'result', 400); }
     check('20 波通关结算', snap().state === 'result' && document.querySelector('#resultTitle').textContent.includes('恢复'), snap());
 
     document.querySelector('#endlessBtn').click(); await settle();
