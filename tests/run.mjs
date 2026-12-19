@@ -54,7 +54,13 @@ try {
   check('等级提升时右上角齿轮可点', hasSrc('#hud.raised{z-index:35}') && hasSrc("toggle('raised',state==='levelup')"));
   check('刷新费与商品价格同一套金/灰着色', hasSrc('`刷新 <span class="price${canPay?\'\':\' poor\'}">✦ ${cost}</span>`'));
   check('刷新余额不足走同样的红字提示', hasSrc("if(G.p.coins<cost){const rb=$('#rerollBtn')") && hasSrc("return toast('余额不足，请上转转',true)}"));
-  check('按钮与提示条已上玻璃材质', hasSrc('backdrop-filter:blur(10px) saturate(1.35)') && hasSrc('#toast .tmsg{background:rgba(23,26,29,.82)') && hasSrc('inset 0 1px 0 rgba(245,245,243,.2)'));
+  check('按钮与提示条已上玻璃材质', hasSrc('backdrop-filter:blur(10px) saturate(1.35)') && hasSrc('inset 0 1px 0 rgba(245,245,243,.2)'));
+
+  // ---------- 1.2.9 全界面液态玻璃 ----------
+  check('玻璃层已铺到面板（顶光+折光+内反光+背景模糊）', hasSrc('1.2.9 液态玻璃层') && hasSrc('backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat))') && hasSrc('radial-gradient(320px circle at var(--mx,22%) var(--my,0%)') && hasSrc('rgba(58,97,126,.30)') && hasSrc('inset 0 1px 0 rgba(245,245,243,.30)'));
+  check('提示条保持分层半透明但不压全屏模糊', hasSrc('#toast .tmsg{background:linear-gradient(180deg,rgba(245,245,243,.1),rgba(245,245,243,0) 52%),rgba(23,26,29,.9)') && !hasSrc('backdrop-filter:blur(14px) saturate(1.4)'));
+  check('勾选框改成玻璃开关、弹窗升起、范围滑杆自绘', hasSrc('<label class="sw"><input') && hasSrc('#modal.active .panel,#confirm.active .panel{animation:riseIn') && hasSrc('#modalPanel input[type=range]::-webkit-slider-thumb'));
+  check('低特效档关掉全部玻璃模糊', hasSrc('body[data-fx="low"] .panel,body[data-fx="low"] .hero,body[data-fx="low"] .shopitem') && hasSrc('{backdrop-filter:none;-webkit-backdrop-filter:none}'));
 
   // ---------- 桌面主流程 ----------
   const page = await browser.newPage({ width: 1280, height: 720 });
@@ -573,8 +579,16 @@ try {
   await small.goto(`${site}/?debug=1&seed=7`);
   await small.evaluate(async () => {
     const D = window.__STARFALL__; D.start('voyager', 'normal'); D.god(true);
-    await new Promise((r) => setTimeout(r, 150)); D.skipWave(); await new Promise((r) => setTimeout(r, 200));
-    for (let i = 0; i < 12; i++) { if (D.gainOpen()) D.gainClose(); else if (D.raw.state === 'levelup') D.choose(0); await new Promise((r) => setTimeout(r, 10)); }
+    await new Promise((r) => setTimeout(r, 150)); D.skipWave();
+    // 慢机器上一帧可能要 100ms+，这里死等到真的进商店，顺手清掉升级/获得弹窗
+    for (let i = 0; i < 120 && D.raw.state !== 'shop'; i++) {
+      if (D.gainOpen()) D.gainClose(); else if (D.raw.state === 'levelup') D.choose(0);
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    for (let i = 0; i < 20; i++) {
+      if (D.gainOpen()) D.gainClose(); else if (D.raw.state === 'levelup') D.choose(0); else break;
+      await new Promise((r) => setTimeout(r, 50));
+    }
   });
   const smallMetrics = await small.evaluate(() => {
     const panel = document.querySelector('#shop .panel'), g = document.querySelector('.shopgrid');
@@ -672,8 +686,12 @@ try {
   await kb.goto(`${site}/?debug=1&seed=5`);
   await kb.evaluate(() => { __STARFALL__.start('voyager', 'normal'); __STARFALL__.god(true); });
   await sleep(200);
-  await kb.keyboardPress('KeyF');
-  await sleep(300);
+  // 全屏是用户手势 API，headless 下偶尔会被吞掉：最多重试 3 次，每次按住等确认
+  for (let i = 0; i < 3; i++) {
+    await kb.keyboardPress('KeyF');
+    for (let j = 0; j < 10; j++) { if (await kb.evaluate(() => !!document.fullscreenElement)) break; await sleep(60); }
+    if (await kb.evaluate(() => !!document.fullscreenElement)) break;
+  }
   const fs1 = await kb.evaluate(() => ({ fs: !!document.fullscreenElement, state: __STARFALL__.raw.state }));
   check('F 键进入全屏且不打断游戏', fs1.fs === true && fs1.state === 'playing', fs1);
   await kb.close();
@@ -781,14 +799,21 @@ try {
     const D = __STARFALL__;
     D.raw.p.coins = 99999;
     const luckOnly = D.names().items.includes('幸运芯片');
-    let hits = 0;
+    // 前面几步可能锁过商品：全锁时刷新会被拒绝，网格保持原样会让这条断言假命中
+    D.raw.shop.offers.forEach((o) => { if (o) o.locked = false; });
+    const grid = document.getElementById('shopGrid');
+    grid.textContent = '';
+    let hits = 0, refreshed = 0;
     for (let i = 0; i < 40; i++) {
+      const before = D.raw.shop.offers.map((o) => (o ? o.ref.name + o.cost : '')).join('|');
       D.reroll();
-      if (document.getElementById('shopGrid').textContent.includes('幸运芯片')) hits++;
+      const after = D.raw.shop.offers.map((o) => (o ? o.ref.name + o.cost : '')).join('|');
+      if (after !== before) refreshed++;
+      if (grid.textContent.includes('幸运芯片')) hits++;
     }
-    return { hits, luckOnly };
+    return { hits, luckOnly, refreshed };
   });
-  check('幸运满值后商店不再刷出纯幸运道具', shopFilter.luckOnly && shopFilter.hits === 0, shopFilter);
+  check('幸运满值后商店不再刷出纯幸运道具', shopFilter.luckOnly && shopFilter.hits === 0 && shopFilter.refreshed >= 20, shopFilter);
 
   const capped = await page.evaluate(async () => {
     const D = __STARFALL__;
