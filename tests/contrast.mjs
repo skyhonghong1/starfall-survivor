@@ -46,7 +46,7 @@ for (const [name, open] of Object.entries(SCENES)) {
           const own = parse(cs.backgroundColor);
           const under = own && own.a > 0.3
             ? { r: own.r * own.a + 247 * (1 - own.a), g: own.g * own.a + 243 * (1 - own.a), b: own.b * own.a + 234 * (1 - own.a) }
-            : { r: 11, g: 20, b: 36 };
+            : { r: 247, g: 243, b: 234 };
           const cols = stops.map(parse).filter((c) => c && c.a > 0.02)
             .map((c) => ({ r: c.r * c.a + under.r * (1 - c.a), g: c.g * c.a + under.g * (1 - c.a), b: c.b * c.a + under.b * (1 - c.a) }));
           if (cols.length) {
