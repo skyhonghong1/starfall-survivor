@@ -57,7 +57,7 @@ try {
   check('按钮与提示条已上玻璃材质', hasSrc('backdrop-filter:blur(10px) saturate(1.35)') && hasSrc('inset 0 1px 0 rgba(245,245,243,.2)'));
 
   // ---------- 1.2.9 全界面液态玻璃 ----------
-  check('玻璃层已铺到面板（顶光+折光+内反光+背景模糊）', hasSrc('1.2.9 液态玻璃层') && hasSrc('backdrop-filter:blur(var(--glass-blur)) saturate(var(--glass-sat))') && hasSrc('radial-gradient(320px circle at var(--mx,22%) var(--my,0%)') && hasSrc('rgba(58,97,126,.30)') && hasSrc('inset 0 1px 0 rgba(245,245,243,.30)'));
+  check('液态玻璃套件已内联并桥接到面板（真实 WebGL 折射）', hasSrc('id="lg-kit-css"') && hasSrc('id="lg-kit"') && hasSrc('id="lg-bridge"') && hasSrc('data-glass-host') && hasSrc('lg-glass-shell'));
   check('提示条保持分层半透明但不压全屏模糊', hasSrc('#toast .tmsg{background:linear-gradient(180deg,rgba(245,245,243,.1),rgba(245,245,243,0) 52%),rgba(23,26,29,.9)') && !hasSrc('backdrop-filter:blur(14px) saturate(1.4)'));
   check('勾选框改成玻璃开关、弹窗升起、范围滑杆自绘', hasSrc('<label class="sw"><input') && hasSrc('#modal.active .panel,#confirm.active .panel{animation:riseIn') && hasSrc('#modalPanel input[type=range]::-webkit-slider-thumb'));
   check('低特效档关掉全部玻璃模糊', hasSrc('body[data-fx="low"] .panel,body[data-fx="low"] .hero,body[data-fx="low"] .shopitem') && hasSrc('{backdrop-filter:none;-webkit-backdrop-filter:none}'));
@@ -860,7 +860,7 @@ try {
     return out;
   });
   check('传说扫光提速到 1.6s', rarity.dur === '1.6s' && rarity.name === 'rrsweep', rarity.dur);
-  check('传说金边明显强于史诗紫边', /52px 4px/.test(rarity.leg) && /1\.5px/.test(rarity.leg) && !/52px 4px/.test(rarity.epic), { leg: rarity.leg, epic: rarity.epic });
+  check('传说金边明显强于史诗紫边（均已改为向内发光）', /34px/.test(rarity.leg) && /1\.5px/.test(rarity.leg) && /inset/.test(rarity.leg) && /inset/.test(rarity.epic) && !/34px/.test(rarity.epic), { leg: rarity.leg, epic: rarity.epic });
 
   // ---------- 1.2.3 排序、提示、HUD ----------
   await page.bringToFront();
@@ -986,3 +986,5 @@ fs.writeFileSync(reportPath, JSON.stringify({ ...summary, results }, null, 2));
 console.log(JSON.stringify({ passed: summary.passed, failed: summary.failed, errors, failedTests: failed }, null, 2));
 console.log('报告：' + reportPath);
 process.exit(failed.length ? 1 : 0);
+
+
