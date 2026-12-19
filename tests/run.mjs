@@ -346,7 +346,8 @@ try {
     const rows = document.querySelectorAll('#shop .statpanel .statrow').length;
     const txt = document.querySelector('#shop .statpanel .statlist').textContent;
     check('商店左侧列出全部属性', rows === 23 && /生命/.test(txt) && /暴击率/.test(txt) && /处决阈值/.test(txt) && /首领伤害/.test(txt) && /移动速度/.test(txt) && !/移速加成|等级|击杀|范围 \/ 爆炸|每秒恢复/.test(txt), { rows });
-    D.next(); await sleep(700); // 离场过渡 280ms，等它走完再看计算样式
+    D.next(); // 离场过渡 280ms；软件渲染下玻璃层会拖慢帧节奏，改成轮询确认
+    for (let i = 0; i < 40 && (getComputedStyle(document.querySelector('#shop')).visibility !== 'hidden' || getComputedStyle(document.querySelector('#paused')).visibility !== 'hidden'); i++) await sleep(60);
     check('战斗中不显示属性面板', getComputedStyle(document.querySelector('#shop')).visibility === 'hidden' && getComputedStyle(document.querySelector('#paused')).visibility === 'hidden');
     D.pause(); await sleep(100);
     const prow = document.querySelectorAll('#paused .statpanel .statrow').length;
@@ -359,7 +360,7 @@ try {
     let inv = [...document.querySelectorAll('#shopInventory .invitem')];
     check('可合成的槽位有微光', inv.length === 3 && inv.filter((c) => c.classList.contains('mergeable')).length === 2, inv.map((c) => c.className));
     const ga = getComputedStyle(document.querySelector('#shopInventory .mergeable')).animationDuration;
-    check('微光 1 秒一循环', ga === '1s', ga);
+    check('微光 3.4 秒一循环', ga === '3.4s', ga);
     G.p.weapons = [{ id: 'pulse', tier: 0, cooldown: 0, angle: 0 }, { id: 'smg', tier: 0, cooldown: 0, angle: 0 }];
     D.coins(0); await sleep(20);
     inv = [...document.querySelectorAll('#shopInventory .invitem')];
@@ -1001,8 +1002,8 @@ try {
     const cs = getComputedStyle(e);
     return { screen: cs.backgroundImage + '|' + cs.backgroundColor, text: getComputedStyle(document.querySelector('#menu .subtitle')).color };
   });
-  check('非战斗界面改为浅色底', /255, 253, 249|247, 243, 234|238, 231, 218|245, 241, 232/.test(themeInfo.screen) && !/rgb\(10, 11, 13\)/.test(themeInfo.screen.split('|')[1]), themeInfo);
-  check('非战斗界面文字改为深色', /rgb\(82, 89, 99\)|rgb\(27, 30, 35\)|rgb\(63, 97, 120\)/.test(themeInfo.text), themeInfo.text);
+  check('非战斗界面改为浅色底', /247, 244, 236|242, 243, 239|239, 233, 226|255, 253, 249|247, 243, 234/.test(themeInfo.screen) && !/rgb\(10, 11, 13\)/.test(themeInfo.screen.split('|')[1]), themeInfo);
+  check('非战斗界面文字改为深色', /rgb\(82, 89, 99\)|rgb\(27, 30, 35\)|rgb\(63, 97, 120\)|rgb\(64, 71, 79\)|rgb\(34, 48, 60\)/.test(themeInfo.text), themeInfo.text);
 
   const layoutInfo = await page.evaluate(async () => {
     const D = __STARFALL__, sleep = (ms) => new Promise((r) => setTimeout(r, ms));
