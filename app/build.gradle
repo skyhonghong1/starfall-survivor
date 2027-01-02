@@ -1,21 +1,13 @@
 plugins {
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
 }
 
-def keystorePropsFile = rootProject.file('keystore.properties')
-def keystoreProps = new Properties()
-if (keystorePropsFile.exists()) {
-    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+// 正式签名由外部提供：仓库根目录的 keystore.properties（不入库）。缺失时 release 产出未签名包。
+def keystoreFile = rootProject.file('keystore.properties')
+def keystore = new Properties()
+if (keystoreFile.exists()) {
+    keystoreFile.withReader('UTF-8') { keystore.load(it) }
 }
-
-def appVersionName = (project.findProperty('appVersionName') ?: '2.0.0').toString().replaceFirst('^v', '')
-static int versionCodeOf(String name) {
-    def m = name =~ /^(\d+)\.(\d+)\.(\d+)/
-    if (!m.find()) throw new GradleException("bad version: ${name}")
-    return m.group(1).toInteger() * 10000 + m.group(2).toInteger() * 100 + m.group(3).toInteger()
-}
-def appVersionCode = (project.findProperty('appVersionCode'))?.toString()?.toInteger() ?: versionCodeOf(appVersionName)
 
 android {
     namespace 'com.starfall.survivor'
@@ -26,25 +18,17 @@ android {
         applicationId 'com.starfall.survivor'
         minSdk 26
         targetSdk 35
-        versionCode appVersionCode
-        versionName appVersionName
-    }
-
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
-    kotlinOptions {
-        jvmTarget = '17'
+        versionCode 20000
+        versionName '2.0.0'
     }
 
     signingConfigs {
-        release {
-            if (keystorePropsFile.exists()) {
-                storeFile rootProject.file(keystoreProps['storeFile'])
-                storePassword keystoreProps['storePassword']
-                keyAlias keystoreProps['keyAlias']
-                keyPassword keystoreProps['keyPassword']
+        if (keystoreFile.exists()) {
+            release {
+                storeFile rootProject.file(keystore.getProperty('storeFile'))
+                storePassword keystore.getProperty('storePassword')
+                keyAlias keystore.getProperty('keyAlias')
+                keyPassword keystore.getProperty('keyPassword')
             }
         }
     }
@@ -52,15 +36,33 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            shrinkResources false
-            if (keystorePropsFile.exists()) {
+            if (keystoreFile.exists()) {
                 signingConfig signingConfigs.release
             }
         }
     }
+
+    sourceSets {
+        main {
+            assets.srcDirs = ['../assets']
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError true
+        checkReleaseBuilds false
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
 }
 
 dependencies {
-    implementation 'androidx.core:core-ktx:1.13.1'
-    testImplementation 'junit:junit:4.13.2'
+    implementation project(':core')
 }

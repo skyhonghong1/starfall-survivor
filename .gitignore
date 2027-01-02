@@ -1,19 +1,9 @@
-# Local and editor files
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
-*.iml
-
-# Android / Gradle
 .gradle/
-.kotlin/
-**/build/
+build/
 local.properties
 keystore.properties
-*.jks
 *.keystore
+*.jks
 *.apk
-
-# Logs
-*.log
+*.aab
+__pycache__/

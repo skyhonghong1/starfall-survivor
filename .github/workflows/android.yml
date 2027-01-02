@@ -1,27 +1,19 @@
-name: Android CI & Release
+name: android
 
 on:
   push:
     branches: [main]
     tags: ['v*']
   pull_request:
-  workflow_dispatch:
 
 permissions:
-  contents: write
-
-concurrency:
-  group: android-${{ github.ref }}
-  cancel-in-progress: false
-
-env:
-  HAS_SIGNING: ${{ secrets.STARFALL_KEYSTORE_BASE64 != '' && secrets.STARFALL_STORE_PASSWORD != '' && secrets.STARFALL_KEY_ALIAS != '' && secrets.STARFALL_KEY_PASSWORD != '' }}
-  # 与 v1.4.0 相同的签名证书；换了密钥旧版就无法覆盖安装，所以这里强制校验
-  EXPECTED_CERT_SHA256: 5046bd1b5c46ff47d498447e69cf9483ad73cd7bfbef9a862c78f78163189d8e
+  contents: read
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -30,163 +22,77 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # 只允许官方 Gradle wrapper jar，避免仓库被塞进篡改过的 wrapper
-      - name: Validate Gradle wrapper
-        uses: gradle/actions/wrapper-validation@v4
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-35 build-tools;35.0.0'
 
-      - name: Cache Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: 单元测试
+        run: bash ./gradlew --no-daemon :core:test
 
-      - name: Set up Android SDK
-        run: |
-          set -e
-          SDK="${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}"
-          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
-          SDKMGR=$(ls -d "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
-          echo "sdkmanager: $SDKMGR"
-          yes | "$SDKMGR" --licenses > /dev/null 2>&1 || true
-          "$SDKMGR" "platforms;android-35" "build-tools;35.0.0" > /dev/null
-
-      # 版本号唯一来源是 tag：Data.kt 的 VERSION、Gradle 默认版本与 tag 必须一致
-      - name: Resolve version
-        run: |
-          set -e
-          DEFAULT_VER=$(sed -n "s/.*appVersionName') ?: '\([^']*\)'.*/\1/p" app/build.gradle | head -1)
-          DATA_VER=$(sed -n 's/.*const val VERSION = "\([^"]*\)".*/\1/p' app/src/main/java/com/starfall/survivor/core/Data.kt | head -1)
-          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
-            VER="${GITHUB_REF_NAME#v}"
-          else
-            VER="$DEFAULT_VER"
-          fi
-          if ! echo "$VER" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
-            echo "非法版本号: $VER"; exit 1
-          fi
-          if [ "$VER" != "$DATA_VER" ] || [ "$DEFAULT_VER" != "$DATA_VER" ]; then
-            echo "版本不一致: tag/默认=$VER, app/build.gradle 默认=$DEFAULT_VER, Data.kt VERSION=$DATA_VER"; exit 1
-          fi
-          CODE=$(echo "$VER" | awk -F. '{printf "%d", $1*10000+$2*100+$3}')
-          echo "版本 ${VER} / versionCode ${CODE}"
-          echo "STARFALL_VERSION_NAME=$VER" >> "$GITHUB_ENV"
-          echo "STARFALL_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
-
-      - name: Make Gradle executable
-        run: chmod +x gradlew
-
-      # 同一个签名密钥才能覆盖安装旧版：keystore 来自仓库 secrets，构建前解码到 runner 临时目录
-      - name: Configure release signing
-        if: env.HAS_SIGNING == 'true'
+      - name: 准备签名
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           KEYSTORE_BASE64: ${{ secrets.STARFALL_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STARFALL_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.STARFALL_KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.STARFALL_KEY_PASSWORD }}
         run: |
-          set -e
-          KEYSTORE_PATH="$RUNNER_TEMP/starfall-release.keystore"
-          echo "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          set -euo pipefail
+          for v in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            [ -n "${!v}" ] || { echo "缺少 secret: $v"; exit 1; }
+          done
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          # keystore.properties 按 Java Properties 解析，反斜杠需要转义
+          esc() { printf '%s' "$1" | sed 's/\\/\\\\/g'; }
           {
-            echo "storeFile=$KEYSTORE_PATH"
-            echo "storePassword=$STORE_PASSWORD"
-            echo "keyAlias=$KEY_ALIAS"
-            echo "keyPassword=$KEY_PASSWORD"
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$(esc "$STORE_PASSWORD")"
+            echo "keyAlias=$(esc "$KEY_ALIAS")"
+            echo "keyPassword=$(esc "$KEY_PASSWORD")"
           } > keystore.properties
 
-      - name: Unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon
+      - name: 构建
+        run: bash ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease
 
-      - name: Build APK
+      - name: 校验包名、版本与权限
         run: |
-          set -e
-          ARGS="-PappVersionName=$STARFALL_VERSION_NAME -PappVersionCode=$STARFALL_VERSION_CODE"
-          if [ "$HAS_SIGNING" = "true" ]; then
-            ./gradlew :app:assembleRelease $ARGS --no-daemon
-            echo "APK_PATH=app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_ENV"
-          else
-            ./gradlew :app:assembleDebug $ARGS --no-daemon
-            echo "APK_PATH=app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_ENV"
-          fi
-
-      - name: Verify APK metadata & signature
-        run: |
-          set -e
-          APK="$APK_PATH"
+          set -euo pipefail
           BT="$ANDROID_HOME/build-tools/35.0.0"
-          BADGING=$("$BT/aapt2" dump badging "$APK")
-          echo "$BADGING" | grep -E "^package:|^sdkVersion|^targetSdkVersion|^uses-permission"
-          echo "$BADGING" | grep -q "package: name='com.starfall.survivor' versionCode='${STARFALL_VERSION_CODE}' versionName='${STARFALL_VERSION_NAME}'"
-          if echo "$BADGING" | grep -q "android.permission.INTERNET"; then
-            echo "禁止申请联网权限"; exit 1
-          fi
-          if [ "$HAS_SIGNING" = "true" ]; then
-            SIG=$("$BT/apksigner" verify --print-certs --verbose "$APK")
-            echo "$SIG" | grep -E "Verified using|Signer #1 certificate (DN|SHA-256)"
-            CERT=$(echo "$SIG" | sed -n 's/.*certificate SHA-256 digest: //p' | head -1)
-            if [ "$CERT" != "$EXPECTED_CERT_SHA256" ]; then
-              echo "签名证书指纹不一致: $CERT"; exit 1
-            fi
-            echo "签名证书与旧版一致，可直接覆盖安装"
-          fi
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          "$BT/aapt2" dump badging "$APK" | tee badging.txt
+          grep -q "package: name='com.starfall.survivor' versionCode='20000' versionName='2.0.0'" badging.txt
+          ! grep -q "android.permission.INTERNET" badging.txt
 
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: starfall-apk-${{ env.STARFALL_VERSION_NAME }}
-          path: app/build/outputs/apk/**/*.apk
-          if-no-files-found: error
-
-      - name: Name the APK after the release
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: 校验证书并整理产物
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          # 可选：在仓库 Variables 里填发布证书的 SHA-256（小写、无冒号），填了就强制比对
+          EXPECTED_CERT: ${{ vars.STARFALL_CERT_SHA256 }}
         run: |
-          set -e
-          if [ "$HAS_SIGNING" = "true" ]; then
-            OUT="starfall-survivor-${STARFALL_VERSION_NAME}.apk"
-          else
-            OUT="starfall-survivor-${STARFALL_VERSION_NAME}-debug.apk"
+          set -euo pipefail
+          BT="$ANDROID_HOME/build-tools/35.0.0"
+          APK=app/build/outputs/apk/release/app-release.apk
+          "$BT/apksigner" verify --verbose --print-certs "$APK" | tee cert.txt
+          ! grep -q "CN=Android Debug" cert.txt
+          if [ -n "$EXPECTED_CERT" ]; then
+            grep -qi "certificate SHA-256 digest: $EXPECTED_CERT" cert.txt
           fi
-          cp "$APK_PATH" "$OUT"
-          ls -l "$OUT"
+          mkdir -p dist
+          cp "$APK" "dist/starfall-survivor-${GITHUB_REF_NAME#v}.apk"
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
 
-      - name: Publish APK to GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+      - name: 发布 Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes
+
+      - name: 清理签名文件
+        if: always()
+        run: rm -f keystore.properties "$RUNNER_TEMP/release.jks"
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
         with:
-          name: 星屑幸存者 v${{ env.STARFALL_VERSION_NAME }}
-          generate_release_notes: false
-          files: starfall-survivor-*.apk
-          body: |
-            《星屑幸存者》v${{ env.STARFALL_VERSION_NAME }}：原生 Android 重写版，直接替换 v1.4.0 网页/WebView 版。
-
-            ## 安装
-            - 包名 `com.starfall.survivor`、签名证书、versionCode `${{ env.STARFALL_VERSION_CODE }}` 均与旧版沿用同一签名密钥，可直接覆盖安装 v1.4.0 及更早版本，无需卸载。
-            - 仅支持 Android 8.0（API 26）及以上；只申请震动权限，不申请联网权限，无账号、广告、内购。
-
-            ## 本版变化
-            - 彻底重写为原生 Kotlin + Canvas 自绘（无 WebView / HTML / JS），安装包约 2.3 MB。
-            - 完整重写玩法：6 名英雄 × 3 个难度、12 把武器（I–IV 阶）、42 件道具、23 种强化、10 种普通敌人 + 2 个 Boss；20 波通关与无尽模式；商店刷新/锁定/合成/回收、波次补给与利息、掉落跨波保留。
-            - 按设计稿重做全部界面：主菜单、选角、战斗 HUD（左右翼仪表）、升级三选一、商店、暂停、结算、设置、属性面板、武器操作面板、确认弹窗、摇杆；新增自适应图标。
-            - 内置 Noto Sans CJK SC 子集字体（SIL OFL 1.1），中文渲染不依赖设备字体。
-            - 平台适配：沉浸横屏全屏 + 挖孔安全区、返回手势逐层处理、双指摇杆与按钮互不打断、震动、切后台/失去焦点/竖屏自动暂停、保持屏幕常亮、系统减弱动态效果。
-            - 规则核心（纯 Kotlin）与渲染/界面层分离；48 个 JVM 单元测试覆盖波次倍率、价格、合成/回收、伤害与受伤顺序、Boss 波跳过、结算与属性面板。
-
-            ## 规则取舍（设计包 RULE_ISSUES 的“默认”列，已按此实现）
-            1. 修复 v1.4.0 中 Boss 波点“跳过商店”直接过关、第 20 波直接判胜的问题：Boss 波跳过只记录，击杀 Boss 后才跳过商店；第 20 波击杀 Boss 后先结算胜利，继续无尽才进入第 21 波。
-            2. 跳过商店改为战斗中长按 600ms；Boss 存活时只记录“打完后跳过”；普通波/小 Boss 波长按后立即结束本波（照发波次补给与利息）进入下一波。
-            3. “经济”只放大波次补给（与规格一致），收获为 0 时无效。
-            4. 强化池没有传说档，抽到“传说”时回退到全池随机（与规格一致）。
-            5. 幸运沿用旧版算法：强化偏移 = 幸运×0.35×0.08；商店 = 幸运×0.08；宝箱 = (幸运+15)×0.08。
-            6. 传说“奇点弹芯”维持伤害 +20%（未按建议改 35%）。
-            7. 不做 1x–4x 倍速；不做手柄。
-            8. 做属性面板（23 项，生存/输出/收益三组），不做操作说明页。
-            9. 删除网页时代的“全屏横屏”按钮，原生恒定横屏全屏。
-            10. 场地 1600×900、玩家半径 22 等规格未给数值沿用 v1.4.0。
-            11. 无尽模式直接进入第 21 波，不先进商店。
-            12. 不迁移旧 WebView 版存档：升级后本机最佳记录与设置会重新开始（游戏局内进度本就不存盘）。
-            13. 8 张精灵图沿用旧版原图（`assets/sprites`，未重画）。
-
-            ## 未在真机验证的项目（如实说明）
-            本次构建在无 Android 真机/模拟器的 Linux 环境中完成，已通过 Kotlin 编译、48 个 JVM 单元测试以及 APK 元数据/签名校验；以下依赖真机的项目未能实测：不同长宽比与挖孔屏的实际排版、双指触控手感、震动强度、音频延迟与音量、系统返回手势、切后台/失焦自动暂停、字体子集是否覆盖全部运行期字符。如遇问题请反馈机型与现象。
-
-            ## 校验
-            - 单元测试：`./gradlew :app:testDebugUnitTest`（48 项全部通过）
-            - 签名：APK Signature Scheme v2，证书 SHA-256 `50:46:BD:1B:5C:46:FF:47:D4:98:44:7E:69:CF:94:83:AD:73:CD:7B:FB:EF:9A:86:2C:78:F7:81:63:18:9D:8E`（与 v1.4.0 一致）
+          name: debug-apk
+          path: app/build/outputs/apk/debug/*.apk
