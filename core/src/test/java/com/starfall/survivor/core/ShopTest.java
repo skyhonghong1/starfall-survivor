@@ -116,7 +116,6 @@ public class ShopTest {
     public void noMoneyDoesNotCharge() {
         App app = new App(new Random(2));
         app.startRun();
-        app.game.requestSkipShop();
         app.game.waveTime = .001f;
         app.game.player.invuln = 5;
         app.game.update(.016f, 0, 0);

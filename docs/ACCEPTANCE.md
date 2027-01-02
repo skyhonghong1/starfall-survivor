@@ -6,11 +6,11 @@
 |---|---|---|---|
 | 一 | 游戏总述 | `Data`、`Game`、`Sprites` | 单测 `spawnOrderAndContentCounts`；预览 |
 | 二 | 流程、记录、重开、退出 | `App`、`Game.startWave/endWave/continueEndless`、`Record` | 单测 `waveEndUpgradeThenShop`、`waveStartResetsBattleButKeepsDrops`、`resultUpdatesRecordOnceAndKeepsCleared`、`appBackNavigationAndAutoPause` |
-| 三 | 操作 | `Stick`、`Hold`、`Ui.down/move/up` | 单测 `stickDeadZoneFollowAndFixed`、`holdNeedsSixHundredMsAndCancelsOnRelease`；真实触摸未验证 |
+| 三 | 操作 | `Stick`、`Ui.down/move/up` | 单测 `stickDeadZoneFollowAndFixed`；真实触摸未验证 |
 | 四 | 属性与上限 | `Stat`、`Player` | 单测 `statCapsAndFloors` |
 | 五 | 英雄 | `Data.HEROES` | 数量有单测，数值仅代码走查 |
 | 六 | 难度 | `Data.DIFFICULTIES` | 仅代码走查 |
-| 七 | 波次、跳过 | `Rules`、`Game.requestSkipShop/toggleSkipUpgrade/endWave` | 单测 `waveMultipliers`、`spawnInterval`、`bossWaveCannotBeSkippedUntilBossDies`、`skippingNormalWaveStillPaysSupplyAndInterest`、`skippedShopOpensPendingUpgradeOnNextWave`、`skipUpgradeToggle` |
+| 七 | 波次、跳过 | `Rules`、`Game.toggleSkipShop/toggleSkipUpgrade/endWave` | 单测 `waveMultipliers`、`spawnInterval`、`bossWaveCannotBeSkippedUntilBossDies`、`skippingNormalWaveStillPaysSupplyAndInterest`、`skippedShopOpensPendingUpgradeOnNextWave`、`skipUpgradeToggle`、`skipShopToggleCanBeTurnedOff`、`speedCyclesOneTwoThree` |
 | 八 | 敌人 | `Game.updateMob/charge/selfDestruct/healNearby` | 单测 `bomberSelfDestructGivesNothing`、`splitterMakesTwoWeakerSwarms`、`edgeSpawnsStayAwayFromPlayer`；移动与射击节奏仅代码走查 |
 | 九 | 小 Boss、Boss | `Game.spawnBoss/spawnMiniBoss/updateBoss` | 单测 `miniAndBossSchedule`、`bossIgnoresWaveScalingAndEnrages`；冲刺、环形弹幕、召唤仅代码走查 |
 | 十 | 武器 | `WeaponSlot`、`Game.shoot/tesla/melee/orbit`、`Shop.merge/recycle` | 单测 `weaponFormulas`、`teslaChainsWithFalloff`、`buyingNeverAutoMergesUntilSlotsAreFull`、`fullSlotsAutoMergeOrRefuse`、`recycleKeepsLastWeapon`、`weaponsSortByTierThenDamage`；近战与环绕命中仅代码走查 |
@@ -24,3 +24,5 @@
 | 十八 | 结算与记录 | `App.tick`、`Record`、`Screens.result` | 单测 `resultUpdatesRecordOnceAndKeepsCleared`；预览 |
 
 属性面板 23 项：单测 `statPanelHas23RowsWithGrades`。场地布局：单测 `arenaLayout`。
+
+第八节以后的“跳过商店”与倍速按 2.0.1 的新规则验收。

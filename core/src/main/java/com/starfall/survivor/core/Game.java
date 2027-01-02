@@ -46,6 +46,7 @@ public final class Game {
     public Source upgradeSource = Source.BATTLE;
     public final List<Integer> choices = new ArrayList<>();
     public int wave, kills;
+    public int speed = 1;
     public float waveTime, spawnTimer, time, dealt, taken;
     public boolean endless, bossDead, enraged, skipShop, skipUpgrade, won;
     public float shake, hurtFlash, hitStop, clock;
@@ -115,16 +116,19 @@ public final class Game {
         return Rules.isBossWave(wave) && !bossDead;
     }
 
-    /** 长按“跳过商店”完成时调用。 */
-    public void requestSkipShop() {
+    /** 开关：本波照常打完，结束后不进商店。开启后持续生效，直到再次点击关闭。 */
+    public void toggleSkipShop() {
         if (phase != Phase.PLAYING) return;
-        skipShop = true;
-        if (bossBlocksSkip()) {
-            feed.toast("已记录：击杀 Boss 后跳过商店");
-        } else {
-            feed.toast("跳过商店 · 直接进入下一波");
-            endWave();
-        }
+        skipShop = !skipShop;
+        sound(Sfx.TOGGLE);
+        feed.toast(skipShop ? "已开启跳过商店 · 打完本波直接进下一波" : "已关闭跳过商店");
+    }
+
+    /** 倍速 1 → 2 → 3 → 1；本局内保持，新开一局回到 1。 */
+    public void cycleSpeed() {
+        if (phase != Phase.PLAYING) return;
+        speed = speed % 3 + 1;
+        sound(Sfx.TOGGLE);
     }
 
     public void toggleSkipUpgrade() {
@@ -150,7 +154,6 @@ public final class Game {
         }
         player.coins += Rules.interest(player.coins, player.get(Stat.INTEREST));
         boolean skip = skipShop;
-        skipShop = false;
         boolean wantUpgrade = player.pending > 0 && !skipUpgrade;
         if (wave == 20 && !endless) {
             if (wantUpgrade) openUpgrade(Source.VICTORY);
@@ -178,7 +181,6 @@ public final class Game {
         if (phase != Phase.RESULT || !won || endless) return false;
         endless = true;
         won = false;
-        skipShop = false;
         startWave(21);
         if (player.pending > 0 && !skipUpgrade) openUpgrade(Source.BATTLE);
         return true;

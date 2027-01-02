@@ -33,7 +33,7 @@ final class Screens {
         u.button("start", x, y + 250, 168, 56, "开始战斗", Ui.GO, 18, app::showSelect);
         u.button("settings", x + 180, y + 254, 100, 48, "设置", Ui.PLAIN, 15, () -> app.open(App.Overlay.SETTINGS));
         p.text(app.record.summary(), x, y + 356, 12, Theme.DIM, Painter.LEFT, false);
-        p.text("v2.0.0", u.ox + 820, y + 370, 12, Theme.DIM, Painter.RIGHT, false);
+        p.text("v2.0.1", u.ox + 820, y + 370, 12, Theme.DIM, Painter.RIGHT, false);
         float cx = u.ox + 645, cy = y + 180;
         p.poly(new float[] {cx, cy - 132, cx + 132, cy, cx, cy + 132, cx - 132, cy}, Theme.LINE, 1, false, true);
         p.sprite(u.sprites.get("player", Data.HEROES[app.hero].tint), cx, cy, 230, 1);

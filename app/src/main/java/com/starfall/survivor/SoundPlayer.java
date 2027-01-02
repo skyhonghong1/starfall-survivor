@@ -3,6 +3,7 @@ package com.starfall.survivor;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioTrack;
+import android.util.Log;
 
 import com.starfall.survivor.core.Synth;
 
@@ -53,6 +54,9 @@ final class SoundPlayer {
                 synth.mix(buffer);
                 if (track.write(buffer, 0, buffer.length) < 0) break;
             }
+        } catch (RuntimeException e) {
+            // 声音出错只静音，不拖垮整个游戏
+            Log.e("starfall", "audio", e);
         } finally {
             track.release();
         }

@@ -3,7 +3,6 @@ package com.starfall.survivor;
 import com.starfall.survivor.core.App;
 import com.starfall.survivor.core.Data;
 import com.starfall.survivor.core.Game;
-import com.starfall.survivor.core.Hold;
 import com.starfall.survivor.core.Sfx;
 import com.starfall.survivor.core.Stick;
 
@@ -24,21 +23,19 @@ final class Ui {
         float x, y, w, h;
         Runnable click;
         Drag drag;
-        boolean hold;
     }
 
     private static final class Pointer {
         int id;
         String hit;
         Drag drag;
-        boolean stick, hold;
+        boolean stick;
     }
 
     final App app;
     final Painter p;
     final Sprites sprites;
     final Stick stick = new Stick();
-    final Hold hold = new Hold();
     final Audio audio;
     float width = 844, height = 390, clock;
     /** 界面内容（844×390）在画布中的偏移。 */
@@ -83,12 +80,10 @@ final class Ui {
             // 画面切换后只认新按下的手指
             pointers.clear();
             stick.release();
-            hold.release();
             // 换屏淡入 180ms；暂停/继续回战场也一样
             fade = app.settings.reducedMotion ? 0 : .18f;
             lastView = view;
         }
-        if (hold.update(dt) && app.game != null) app.game.requestSkipShop();
     }
 
     void draw() {
@@ -147,11 +142,6 @@ final class Ui {
     void drag(String id, float x, float y, float w, float h, Drag drag) {
         area(id, x, y, w, h, null);
         hits.get(hits.size() - 1).drag = drag;
-    }
-
-    void holdArea(String id, float x, float y, float w, float h) {
-        area(id, x, y, w, h, null);
-        hits.get(hits.size() - 1).hold = true;
     }
 
     boolean pressed(String id) {
@@ -255,10 +245,6 @@ final class Ui {
         if (h != null) {
             pt.hit = h.id;
             pt.drag = h.drag;
-            if (h.hold) {
-                pt.hold = true;
-                hold.press();
-            }
             if (h.drag != null) h.drag.at(x, y);
         } else if (app.screen == App.Screen.RUN && app.game.phase == Game.Phase.PLAYING
                 && app.top() == null && x < width / 2 && !stick.active) {
@@ -277,7 +263,6 @@ final class Ui {
             else if (pt.hit != null) {
                 Hit h = find(x, y);
                 if (h == null || !h.id.equals(pt.hit)) {
-                    if (pt.hold) hold.release();
                     pt.hit = null;
                 }
             }
@@ -293,15 +278,13 @@ final class Ui {
                 stick.release();
                 return;
             }
-            if (pt.hold) {
-                if (pt.hit != null && hold.release() && app.game != null) app.game.feed.toast("长按跳过商店");
-                return;
-            }
             if (pt.hit == null) return;
             Hit h = find(x, y);
             if (h != null && h.id.equals(pt.hit) && h.click != null) {
                 audio.play(Sfx.CLICK);
                 h.click.run();
+                // 界面已可能改变：下一帧重画前不再接受旧热区
+                hits.clear();
             }
         }
     }
@@ -309,6 +292,5 @@ final class Ui {
     void cancel() {
         pointers.clear();
         stick.release();
-        hold.release();
     }
 }

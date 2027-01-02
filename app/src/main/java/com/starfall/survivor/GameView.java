@@ -145,7 +145,7 @@ final class GameView extends View {
             accumulator = 0;
         }
         if (game != null && app.screen == App.Screen.RUN && game.phase == Game.Phase.PLAYING && !ui.portrait()) {
-            accumulator += dt;
+            accumulator += dt * game.speed;
             while (accumulator >= STEP && game.phase == Game.Phase.PLAYING) {
                 game.update(STEP, ui.stick.vx, ui.stick.vy);
                 accumulator -= STEP;

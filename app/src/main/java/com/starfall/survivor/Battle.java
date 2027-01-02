@@ -234,16 +234,12 @@ final class Battle {
         for (; slot < 6; slot++) u.weaponSlot(cx - 36 + (slot % 2) * 38, 136 + (slot / 2) * 38, 34, -1, 0, null, null);
 
         float bx = cx - 33, uy = u.height - 110, sy = u.height - 56;
-        p.facet(bx, uy, 66, 48, 7, g.skipUpgrade ? Theme.DUST : Theme.HULL);
-        int ink = g.skipUpgrade ? Theme.ON_DUST : Theme.INK;
-        p.fit("跳过升级" + (pl.pending > 0 ? "(" + pl.pending + ")" : ""), cx, uy + 17, 62, 11, ink, Painter.CENTER, true);
-        p.text(g.skipUpgrade ? "已开启" : "关", cx, uy + 34, 10, ink, Painter.CENTER, false);
-        p.facet(bx, sy, 66, 48, 7, Theme.HULL);
-        float progress = u.hold.progress();
-        if (progress > 0) p.rect(bx, sy + 7, 66 * progress, 34, Theme.alpha(Theme.HIT, .6f));
-        boolean blocked = g.bossBlocksSkip();
-        p.fit(blocked ? "打完后跳过" : "跳过商店", cx, sy + 17, 62, 11, Theme.INK, Painter.CENTER, true);
-        p.text(g.skipShop ? "已记录" : "长按", cx, sy + 34, 10, g.skipShop ? Theme.DUST : Theme.DIM, Painter.CENTER, false);
+        toggle(p, bx, uy, cx, "跳过升级" + (pl.pending > 0 ? "(" + pl.pending + ")" : ""), g.skipUpgrade);
+        toggle(p, bx, sy, cx, "跳过商店", g.skipShop);
+        p.facet(lx, 210, 60, 44, 7, g.speed > 1 ? Theme.DUST : Theme.HULL);
+        int speedInk = g.speed > 1 ? Theme.ON_DUST : Theme.INK;
+        p.text(g.speed + "×", lx + 30, 225, 17, speedInk, Painter.CENTER, true);
+        p.text("倍速", lx + 30, 243, 10, speedInk, Painter.CENTER, false);
 
         Entities.Enemy boss = g.boss();
         if (boss != null) {
@@ -257,8 +253,16 @@ final class Battle {
         if (!interactive) return;
         u.area("pause", cx - 26, 8, 52, 48, g::pause);
         u.area("skipUpgrade", bx, uy, 66, 48, g::toggleSkipUpgrade);
-        u.holdArea("skipShop", bx, sy, 66, 48);
+        u.area("skipShop", bx, sy, 66, 48, g::toggleSkipShop);
+        u.area("speed", lx, 210, 60, 44, g::cycleSpeed);
         stick(u);
+    }
+
+    private static void toggle(Painter p, float x, float y, float cx, String label, boolean on) {
+        p.facet(x, y, 66, 48, 7, on ? Theme.DUST : Theme.HULL);
+        int ink = on ? Theme.ON_DUST : Theme.INK;
+        p.fit(label, cx, y + 17, 62, 11, ink, Painter.CENTER, true);
+        p.text(on ? "已开启" : "关", cx, y + 34, 10, ink, Painter.CENTER, false);
     }
 
     private static void stick(Ui u) {

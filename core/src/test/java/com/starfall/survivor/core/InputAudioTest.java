@@ -8,19 +8,6 @@ import org.junit.Test;
 
 public class InputAudioTest {
     @Test
-    public void holdNeedsSixHundredMsAndCancelsOnRelease() {
-        Hold h = new Hold();
-        h.press();
-        assertFalse(h.update(.59f));
-        assertTrue("短按", h.release());
-        h.press();
-        assertFalse(h.update(.3f));
-        assertTrue(h.update(.3f));
-        assertFalse(h.update(1));
-        assertFalse(h.release());
-    }
-
-    @Test
     public void stickDeadZoneFollowAndFixed() {
         Stick s = new Stick();
         s.press(100, 100, false, 0, 0);

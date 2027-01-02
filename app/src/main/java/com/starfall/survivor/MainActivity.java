@@ -1,6 +1,10 @@
 package com.starfall.survivor;
 
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
@@ -15,6 +19,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        CrashLog.install(getApplicationContext());
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams params = getWindow().getAttributes();
@@ -24,6 +29,21 @@ public final class MainActivity extends Activity {
         view = new GameView(this);
         setContentView(view);
         immersive();
+        showLastCrash();
+    }
+
+    private void showLastCrash() {
+        String report = CrashLog.take(this);
+        if (report == null) return;
+        new AlertDialog.Builder(this)
+                .setTitle("上次游戏异常退出")
+                .setMessage(report)
+                .setPositiveButton("复制", (d, w) -> {
+                    ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    clipboard.setPrimaryClip(ClipData.newPlainText("crash", report));
+                })
+                .setNegativeButton("关闭", null)
+                .show();
     }
 
     @SuppressWarnings("deprecation")

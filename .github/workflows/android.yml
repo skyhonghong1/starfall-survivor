@@ -60,7 +60,7 @@ jobs:
           BT="$ANDROID_HOME/build-tools/35.0.0"
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
           "$BT/aapt2" dump badging "$APK" | tee badging.txt
-          grep -q "package: name='com.starfall.survivor' versionCode='20000' versionName='2.0.0'" badging.txt
+          grep -q "package: name='com.starfall.survivor' versionCode='20001' versionName='2.0.1'" badging.txt
           ! grep -q "android.permission.INTERNET" badging.txt
 
       - name: 校验证书并整理产物

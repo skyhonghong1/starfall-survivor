@@ -20,7 +20,7 @@ public class FlowTest {
             Game g = Kit.game(1);
             g.endless = wave > 20;
             g.startWave(wave);
-            g.requestSkipShop();
+            g.toggleSkipShop();
             assertEquals(wave, g.wave);
             assertEquals(Game.Phase.PLAYING, g.phase);
             assertTrue(g.skipShop);
@@ -34,7 +34,7 @@ public class FlowTest {
     public void wave20VictoryBeatsSkipAndEndlessKeepsBuild() {
         Game g = Kit.game(20);
         g.startWave(20);
-        g.requestSkipShop();
+        g.toggleSkipShop();
         assertEquals(Game.Phase.PLAYING, g.phase);
         g.player.coins = 77;
         g.player.itemCount = 3;
@@ -61,11 +61,13 @@ public class FlowTest {
             g.player.pending = 2;
             g.player.coins = 100;
             g.player.apply(new Mod(Stat.HARVEST, 10), new Mod(Stat.INTEREST, .1f));
-            g.requestSkipShop();
+            g.toggleSkipShop();
+            assertEquals("点击不立即结束本波", wave, g.wave);
+            finishWave(g);
             assertEquals(wave + 1, g.wave);
             assertEquals(121, g.player.coins);
             assertEquals(2, g.player.pending);
-            assertFalse(g.skipShop);
+            assertTrue("开关保持开启", g.skipShop);
         }
     }
 
@@ -73,8 +75,11 @@ public class FlowTest {
     public void skippedShopOpensPendingUpgradeOnNextWave() {
         Game g = Kit.game(2);
         g.player.pending = 1;
-        g.requestSkipShop();
+        g.skipUpgrade = true;
+        g.toggleSkipShop();
+        finishWave(g);
         assertEquals(3, g.wave);
+        g.toggleSkipUpgrade();
         assertEquals(Game.Phase.UPGRADE, g.phase);
         g.choose(0);
         assertEquals(Game.Phase.PLAYING, g.phase);
@@ -244,5 +249,35 @@ public class FlowTest {
         assertEquals(.9f, t.musicVolume, 0);
         assertEquals(.45f, new Settings().sfxVolume, 0);
         assertFalse(t.hitStopAllowed());
+    }
+
+    private static void finishWave(Game g) {
+        g.enemies.clear();
+        g.waveTime = .001f;
+        g.player.invuln = 5;
+        g.spawnTimer = 9;
+        g.update(1f / 60, 0, 0);
+    }
+
+    @Test
+    public void skipShopToggleCanBeTurnedOff() {
+        Game g = Kit.game(1);
+        g.toggleSkipShop();
+        g.toggleSkipShop();
+        finishWave(g);
+        assertEquals(1, g.wave);
+        assertEquals(Game.Phase.SHOP, g.phase);
+    }
+
+    @Test
+    public void speedCyclesOneTwoThree() {
+        Game g = Kit.game(1);
+        assertEquals(1, g.speed);
+        g.cycleSpeed();
+        assertEquals(2, g.speed);
+        g.cycleSpeed();
+        assertEquals(3, g.speed);
+        g.cycleSpeed();
+        assertEquals(1, g.speed);
     }
 }
